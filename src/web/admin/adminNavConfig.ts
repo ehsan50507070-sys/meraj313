@@ -140,21 +140,42 @@ export function findAdminRouteSpec(normalizedPath: string): AdminRouteSpec | nul
   return null;
 }
 
+export function isSuperAdminUser(user: AppUser | null): boolean {
+  return Boolean(user && user.isActive && !user.isDeleted && user.role === 'SuperAdmin');
+}
+
+export function canAccessAdminPanel(user: AppUser | null): boolean {
+  if (!user || !user.isActive || user.isDeleted) {
+    return false;
+  }
+  return user.role === 'SuperAdmin' || user.role === 'Staff';
+}
+
+export function canAddAdminContent(
+  user: AppUser | null,
+  userPermissions: readonly PermissionKey[],
+): boolean {
+  if (isSuperAdminUser(user)) {
+    return true;
+  }
+  return canSeeAdminNavItem(user, userPermissions, 'content.manage');
+}
+
 export function canSeeAdminNavItem(
   user: AppUser | null,
   userPermissions: readonly PermissionKey[],
   requirement: AdminAccessRequirement,
 ): boolean {
-  if (!user || !user.isActive) {
+  if (!user || !user.isActive || user.isDeleted) {
     return false;
+  }
+  if (user.role === 'SuperAdmin') {
+    return true;
   }
   if (user.role === 'Member') {
     return false;
   }
   if (requirement === 'shell') {
-    return true;
-  }
-  if (user.role === 'SuperAdmin') {
     return true;
   }
   if (requirement === 'superadmin') {

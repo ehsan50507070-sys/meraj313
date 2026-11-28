@@ -15,9 +15,13 @@ export interface EnvConfig {
   readonly defaultHashRoute: string;
   readonly themeStorageKey: string;
   readonly sessionStorageKey: string;
+  readonly apiBaseUrl: string;
+  readonly s3PublicBaseUrl?: string;
   readonly initialSuperAdminEmail?: string;
   readonly initialSuperAdminTempPassword?: string;
 }
+
+export const DEFAULT_API_BASE_URL = 'https://meraj313-5050.liara.run/api';
 
 function resolveRuntimeEnvironment(): RuntimeEnvironment {
   if (typeof import.meta !== 'undefined' && import.meta.env) {
@@ -36,6 +40,43 @@ function readOptionalEnvString(key: string): string | undefined {
   return undefined;
 }
 
+function normalizeBaseUrl(rawUrl: string): string {
+  return rawUrl.trim().replace(/\/+$/, '');
+}
+
+export function resolveApiBaseUrl(options?: {
+  configuredUrl?: string;
+  isDev?: boolean;
+  hasHttpWindow?: boolean;
+}): string {
+  const configured =
+    options?.configuredUrl !== undefined
+      ? options.configuredUrl
+      : typeof import.meta !== 'undefined' && import.meta.env
+        ? (import.meta.env as Record<string, string | undefined>).VITE_API_URL
+        : undefined;
+  if (typeof configured === 'string' && configured.trim().length > 0) {
+    return normalizeBaseUrl(configured);
+  }
+
+  const isDev =
+    options?.isDev !== undefined
+      ? options.isDev
+      : Boolean(typeof import.meta !== 'undefined' && import.meta.env?.DEV);
+  const hasHttpWindow =
+    options?.hasHttpWindow !== undefined
+      ? options.hasHttpWindow
+      : typeof window !== 'undefined' &&
+        typeof window.location?.protocol === 'string' &&
+        (window.location.protocol === 'http:' || window.location.protocol === 'https:');
+
+  if (isDev && hasHttpWindow) {
+    return '/api';
+  }
+
+  return DEFAULT_API_BASE_URL;
+}
+
 function resolveDevPreviewFlag(isDev: boolean): boolean {
   if (isDev) {
     return true;
@@ -46,6 +87,7 @@ function resolveDevPreviewFlag(isDev: boolean): boolean {
 
 const currentEnvironment = resolveRuntimeEnvironment();
 const isDevelopment = currentEnvironment === 'development';
+const rawS3PublicBaseUrl = readOptionalEnvString('VITE_S3_PUBLIC_BASE_URL');
 
 export const envConfig: EnvConfig = Object.freeze({
   environment: currentEnvironment,
@@ -62,6 +104,8 @@ export const envConfig: EnvConfig = Object.freeze({
   defaultHashRoute: '#/',
   themeStorageKey: 'meraj_andisheh_theme_v1',
   sessionStorageKey: 'meraj_andisheh_session_token_v1',
+  apiBaseUrl: resolveApiBaseUrl(),
+  s3PublicBaseUrl: rawS3PublicBaseUrl ? normalizeBaseUrl(rawS3PublicBaseUrl) : undefined,
   initialSuperAdminEmail: readOptionalEnvString('VITE_INITIAL_SUPERADMIN_EMAIL'),
   initialSuperAdminTempPassword: readOptionalEnvString('VITE_INITIAL_SUPERADMIN_TEMP_PASSWORD'),
 });

@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { AppUser } from '../../core/domain/auth';
-import type { PermissionKey } from '../../core/domain/permissions';
+import { ALL_PERMISSION_KEYS, type PermissionKey } from '../../core/domain/permissions';
 import { t } from '../resources/i18n';
 import { appContainer } from '../services/appContainer';
 
@@ -128,7 +128,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ),
       appContainer.settingsManagementService.getPublicFeatureFlagState('NewsTicker'),
     ]);
-    const permissions = await appContainer.permissionPolicyService.getUserPermissions(user);
+    const fetchedPermissions =
+      await appContainer.permissionPolicyService.getUserPermissions(user);
+    const permissions: PermissionKey[] =
+      user && user.isActive && !user.isDeleted && user.role === 'SuperAdmin'
+        ? [...ALL_PERMISSION_KEYS]
+        : fetchedPermissions;
     setCurrentUser(user);
     setUserPermissions(permissions);
     setHasSuperAdmin(superAdminExists);

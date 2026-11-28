@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { envConfig } from './infrastructure/config/envConfig';
 import { AuthProvider } from './web/auth/AuthContext';
 import { AgeGateModal } from './web/components/AgeGateModal';
+import { ApiToastViewport } from './web/components/ApiToastViewport';
 import { ErrorBoundary } from './web/components/ErrorBoundary';
 import { AgeProvider } from './web/context/AgeContext';
 import { LocaleProvider, useLocale } from './web/context/LocaleContext';
@@ -114,6 +115,7 @@ function LocalizedAppShell() {
     <ErrorBoundary key={language}>
       <HashRouter routes={routes} defaultRoute={envConfig.defaultHashRoute} />
       <AgeGateModal />
+      <ApiToastViewport />
     </ErrorBoundary>
   );
 }

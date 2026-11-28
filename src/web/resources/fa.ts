@@ -3996,6 +3996,38 @@ export const faResources = {
     'کنترل دسترسی portals.manage در نصب بازی‌های اختصاصی (۴۰۳+WARN و ۴۰۴ عضو/مهمان)',
   'tests.stage31.portalsManagePolicyForExclusiveInstall.desc':
     'همکار بدون مجوز portals.manage خطای ۴۰۳ با لاگ WARN و عضو یا مهمان خطای ۴۰۴ دریافت می‌کنند؛ سازگاری databaseVersion >= 21 بررسی می‌شود.',
+  'tests.stage32.bearerTokenHeader.name':
+    'اتصال HttpApiClient، ذخیره توکن JWT و ارسال هدر Authorization Bearer',
+  'tests.stage32.bearerTokenHeader.desc':
+    'توکن JWT در SessionTokenStore ذخیره و در هدر Authorization: Bearer ارسال می‌شود و در خطای ۴۰۱ پاک‌سازی می‌گردد.',
+  'tests.stage32.authEmailAndPassword.name':
+    'احراز هویت ایمیلی، تغییر رمز عبور و خروج متصل به API واقعی',
+  'tests.stage32.authEmailAndPassword.desc':
+    'مسیرهای POST /auth/login-email، register-email (با نگاشت ageGroupKey)، change-password و logout راستی‌آزمایی می‌شوند.',
+  'tests.stage32.otpRequestAndVerify.name':
+    'درخواست و تایید کد یک‌بارمصرف (OTP) و نمایش devCode در Toast',
+  'tests.stage32.otpRequestAndVerify.desc':
+    'ارسال POST /auth/otp/request، نمایش devCode آزمایشی در اعلان و تکمیل ثبت‌نام موبایلی در POST /auth/otp/verify بررسی می‌شود.',
+  'tests.stage32.staffAndTaxonomies.name':
+    'مدیریت همکاران (/api/staff) و طبقه‌بندی‌ها (/api/taxonomies)',
+  'tests.stage32.staffAndTaxonomies.desc':
+    'دریافت کاتالوگ مجوزها، ایجاد و ویرایش همکار و دریافت و ثبت موضوع، برچسب و شخصیت از API بررسی می‌شود.',
+  'tests.stage32.s3UploadAndSmartParse.name':
+    'آپلود ابری مستقیم S3 بدون نشت توکن و ورود هوشمند محتوا',
+  'tests.stage32.s3UploadAndSmartParse.desc':
+    'دریافت uploadUrl از POST /contents/upload-url، ارسال PUT مستقیم بدون هدر Authorization و پاک‌سازی خروجی smart-parse بررسی می‌شود.',
+  'tests.stage32.contentPublish400AndDownload.name':
+    'نمایش خطای ۴۰۰ فارسی انتشار محتوا در Toast، کاتالوگ و دانلود امن S3',
+  'tests.stage32.contentPublish400AndDownload.desc':
+    'خطای ۴۰۰ انتشار بدون منبع به کاربر و Toast منتقل می‌شود و دریافت کاتالوگ، جزئیات و لینک دانلود امضاشده راستی‌آزمایی می‌گردد.',
+  'tests.stage32.interactionsCommentsRequests.name':
+    'تعاملات (پسند، نشان، دیدگاه و درخواست محتوا) و مدیریت ادمین',
+  'tests.stage32.interactionsCommentsRequests.desc':
+    'پسند، نشان‌کردن، ثبت و تایید/مخفی‌سازی دیدگاه و ثبت و پیگیری درخواست‌های محتوا روی API بررسی می‌شود.',
+  'tests.stage32.homeGamesAnalyticsCsp.name':
+    'صفحه خانه، پورتال بازی‌ها، خلاصه آمار مدیریت و اعتبار سیاست CSP',
+  'tests.stage32.homeGamesAnalyticsCsp.desc':
+    'مسیرهای GET /home، GET /games، POST /games/:id/score، GET /admin/analytics/summary و سازگاری CSP لیارا بررسی می‌شود.',
 } as const;
 
 export type ResourceKey = keyof typeof faResources;

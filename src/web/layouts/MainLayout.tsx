@@ -4,6 +4,7 @@ import {
   KeyRound,
   LogOut,
   Menu,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   User,
@@ -13,6 +14,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { StaticPage } from '../../core/domain/layout';
 import { resolveThemeKey, type ThemeKey } from '../../core/services/themeService';
 import { envConfig } from '../../infrastructure/config/envConfig';
+import { canAccessAdminPanel } from '../admin/adminNavConfig';
 import { useAuth } from '../auth/AuthContext';
 import { HeaderSearchBox } from '../components/HeaderSearchBox';
 import { NewsTickerBar } from '../components/NewsTickerBar';
@@ -391,6 +393,18 @@ export function MainLayout({
 
             {currentUser ? (
               <div className="flex items-center gap-1.5 shrink-0">
+                {canAccessAdminPanel(currentUser) && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => navigateToHash('/admin')}
+                    startIcon={<ShieldCheck className="w-3.5 h-3.5" />}
+                    className="px-2.5 sm:px-3 whitespace-nowrap"
+                  >
+                    <span>{t('admin.brandBadge')}</span>
+                  </Button>
+                )}
+
                 <button
                   type="button"
                   onClick={() => navigateToHash('/account/profile')}
@@ -676,6 +690,16 @@ export function MainLayout({
                       }`}
                     >
                       {t('layout.nav.devComponents')}
+                    </a>
+                  )}
+                  {canAccessAdminPanel(currentUser) && (
+                    <a
+                      href="#/admin"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="inline-flex items-center gap-1.5 py-1 whitespace-nowrap font-bold text-[var(--color-primary)]"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>{t('admin.brandBadge')}</span>
                     </a>
                   )}
                 </div>

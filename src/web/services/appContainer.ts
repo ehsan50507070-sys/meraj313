@@ -1,4 +1,5 @@
 import type { IFileStorage } from '../../core/abstractions/fileStorage';
+import type { ITaxonomyRepository } from '../../core/abstractions/taxonomyRepository';
 import { AdvancedAnalyticsService } from '../../core/services/advancedAnalyticsService';
 import { AnalyticsDashboardService } from '../../core/services/analyticsDashboardService';
 import { AnnouncementService } from '../../core/services/announcementService';
@@ -83,6 +84,41 @@ import { LocalIndexedDbFileStorage } from '../../infrastructure/storage/LocalInd
 import { RoutingFileStorage } from '../../infrastructure/storage/RoutingFileStorage';
 import { S3FileStorage } from '../../infrastructure/storage/S3FileStorage';
 import { Html5GamePackageService } from '../../infrastructure/storage/html5GamePackageService';
+import {
+  ApiAuthServiceAdapter,
+  ApiAuthStateCache,
+  ApiOtpServiceAdapter,
+  ApiPermissionPolicyAdapter,
+} from '../../infrastructure/api/ApiAuthAdapters';
+import {
+  ApiContentCache,
+  ApiContentCatalogAdapter,
+  ApiContentDetailAdapter,
+  ApiContentManagementAdapter,
+  ApiDownloadServiceAdapter,
+  ApiSmartImportAdapter,
+} from '../../infrastructure/api/ApiContentAdapters';
+import {
+  ApiFileStorage,
+  ApiFileUploadServiceAdapter,
+} from '../../infrastructure/api/ApiFileStorage';
+import {
+  ApiAnalyticsDashboardServiceAdapter,
+  ApiAnnouncementServiceAdapter,
+  ApiGamePortalServiceAdapter,
+  ApiHomeAnnouncementsCache,
+  ApiHomePageServiceAdapter,
+} from '../../infrastructure/api/ApiHomeGamesAnalyticsAdapters';
+import {
+  ApiCommentServiceAdapter,
+  ApiContentRequestServiceAdapter,
+  ApiInteractionServiceAdapter,
+} from '../../infrastructure/api/ApiInteractionsAdapters';
+import {
+  ApiStaffManagementAdapter,
+  ApiTaxonomyRepository,
+} from '../../infrastructure/api/ApiStaffAndTaxonomyAdapters';
+import { HttpApiClient } from '../../infrastructure/api/httpApiClient';
 import { t } from '../resources/i18n';
 
 export interface AppContainer {
@@ -93,7 +129,7 @@ export interface AppContainer {
   databaseSeeder: DatabaseSeeder;
   authRepository: IndexedDbAuthRepository;
   adminRepository: IndexedDbAdminRepository;
-  taxonomyRepository: IndexedDbTaxonomyRepository;
+  taxonomyRepository: ITaxonomyRepository;
   contentRepository: IndexedDbContentRepository;
   viewEventRepository: IndexedDbViewEventRepository;
   downloadEventRepository: IndexedDbDownloadEventRepository;
@@ -166,6 +202,7 @@ export interface AppContainer {
   storyService: StoryService;
   s3PresignedUrlService: S3PresignedUrlService;
   storageMigrationService: StorageMigrationService;
+  httpApiClient: HttpApiClient;
   recordStartupLogOnce: () => void;
   ensureInitializedAtStartup: () => Promise<void>;
 }
@@ -181,7 +218,7 @@ const healthCheckService = new HealthCheckService(dataStore, logger, clock);
 const databaseSeeder = new DatabaseSeeder(dataStore, logger);
 const authRepository = new IndexedDbAuthRepository(dataStore);
 const adminRepository = new IndexedDbAdminRepository(dataStore);
-const taxonomyRepository = new IndexedDbTaxonomyRepository(dataStore);
+const localTaxonomyRepository = new IndexedDbTaxonomyRepository(dataStore);
 const contentRepository = new IndexedDbContentRepository(dataStore);
 const viewEventRepository = new IndexedDbViewEventRepository(dataStore);
 const downloadEventRepository = new IndexedDbDownloadEventRepository(dataStore);
@@ -204,7 +241,7 @@ const downloadTokenProtector = new HmacDownloadTokenProtector();
 const s3StorageConfigStore = new IndexedDbS3StorageConfigStore(dataStore);
 const localFileStorage = new LocalIndexedDbFileStorage(dataStore, clock);
 const s3FileStorage = new S3FileStorage(dataStore, s3StorageConfigStore, clock);
-const fileStorage: IFileStorage = new RoutingFileStorage({
+const fallbackRoutingFileStorage: IFileStorage = new RoutingFileStorage({
   localStorage: localFileStorage,
   s3Storage: s3FileStorage,
   configStore: s3StorageConfigStore,
@@ -226,6 +263,28 @@ const smsSender = new DevSmsSender(
 const rateLimiter = new RateLimiter(clock, 20, 60 * 1000);
 const searchNormalizer = new SearchNormalizer();
 
+// Real Liara REST API client & shared caches
+const httpApiClient = new HttpApiClient({
+  baseUrl: envConfig.apiBaseUrl,
+  sessionTokenStore,
+  logger,
+});
+const apiAuthCache = new ApiAuthStateCache();
+const apiContentCache = new ApiContentCache();
+const apiHomeAnnouncementsCache = new ApiHomeAnnouncementsCache();
+
+const taxonomyRepository: ITaxonomyRepository = new ApiTaxonomyRepository(
+  httpApiClient,
+  localTaxonomyRepository,
+);
+const apiFileStorage = new ApiFileStorage({
+  apiClient: httpApiClient,
+  clock,
+  fallbackLocalStorage: fallbackRoutingFileStorage,
+  s3PublicBaseUrl: envConfig.s3PublicBaseUrl,
+});
+const fileStorage: IFileStorage = apiFileStorage;
+
 const personalizationService = new PersonalizationService({
   affinityRepository: userTopicAffinityRepository,
   guestAffinityStorage,
@@ -237,14 +296,17 @@ const personalizationService = new PersonalizationService({
   logger,
 });
 
-const authService = new AuthService(
-  authRepository,
+const authService: AuthService = new ApiAuthServiceAdapter({
+  apiClient: httpApiClient,
+  taxonomyRepository,
+  authCache: apiAuthCache,
+  repository: authRepository,
   passwordHasher,
   emailSender,
   clock,
   logger,
   sessionTokenStore,
-  {
+  templates: {
     confirmSubject: t('auth.email.confirmSubject'),
     confirmBody: t('auth.email.confirmBody'),
     resetSubject: t('auth.email.resetSubject'),
@@ -252,19 +314,22 @@ const authService = new AuthService(
   },
   rateLimiter,
   personalizationService,
-);
+});
 
-const otpService = new OtpService(
-  authRepository,
+const otpService: OtpService = new ApiOtpServiceAdapter({
+  apiClient: httpApiClient,
+  taxonomyRepository,
+  authCache: apiAuthCache,
+  repository: authRepository,
   passwordHasher,
   smsSender,
   clock,
   logger,
   sessionTokenStore,
   rateLimiter,
-  t('auth.otp.smsTemplate'),
+  smsMessageTemplate: t('auth.otp.smsTemplate'),
   personalizationService,
-);
+});
 
 const initialSuperAdminService = new InitialSuperAdminService(
   authRepository,
@@ -275,14 +340,20 @@ const initialSuperAdminService = new InitialSuperAdminService(
 
 const contentIntegrityService = new ContentIntegrityService(authRepository);
 
-const permissionPolicyService = new PermissionPolicyService(adminRepository, logger);
-const staffManagementService = new StaffManagementService(
+const permissionPolicyService: PermissionPolicyService = new ApiPermissionPolicyAdapter(
   adminRepository,
+  logger,
+  apiAuthCache,
+);
+const staffManagementService: StaffManagementService = new ApiStaffManagementAdapter({
+  apiClient: httpApiClient,
+  repository: adminRepository,
   passwordHasher,
   clock,
   logger,
-  permissionPolicyService,
-);
+  policyService: permissionPolicyService,
+  authCache: apiAuthCache,
+});
 const userManagementService = new UserManagementService(
   adminRepository,
   logger,
@@ -293,8 +364,8 @@ const settingsManagementService = new SettingsManagementService(
   logger,
   permissionPolicyService,
 );
-const fileUploadService = new FileUploadService(
-  fileStorage,
+const fileUploadService: FileUploadService = new ApiFileUploadServiceAdapter(
+  apiFileStorage,
   adminRepository,
   permissionPolicyService,
   logger,
@@ -305,26 +376,35 @@ const taxonomyService = new TaxonomyService(
   fileUploadService,
   logger,
 );
-const contentManagementService = new ContentManagementService(
-  contentRepository,
-  taxonomyRepository,
-  permissionPolicyService,
-  fileUploadService,
-  searchNormalizer,
-  clock,
-  logger,
-);
-const contentCatalogService = new ContentCatalogService(
+const contentManagementService: ContentManagementService =
+  new ApiContentManagementAdapter({
+    apiClient: httpApiClient,
+    contentCache: apiContentCache,
+    contentRepository,
+    taxonomyRepository,
+    policyService: permissionPolicyService,
+    fileUploadService,
+    searchNormalizer,
+    clock,
+    logger,
+    filmRepository,
+    bookRepository,
+  });
+const contentCatalogService: ContentCatalogService = new ApiContentCatalogAdapter({
+  apiClient: httpApiClient,
+  contentCache: apiContentCache,
   contentRepository,
   taxonomyRepository,
   adminRepository,
   searchNormalizer,
-);
-const contentDetailService = new ContentDetailService(
+});
+const contentDetailService: ContentDetailService = new ApiContentDetailAdapter({
+  apiClient: httpApiClient,
+  contentCache: apiContentCache,
   contentRepository,
   taxonomyRepository,
   fileStorage,
-);
+});
 const viewTrackerService = new ViewTrackerService(
   viewEventRepository,
   contentRepository,
@@ -333,26 +413,31 @@ const viewTrackerService = new ViewTrackerService(
   taxonomyRepository,
   personalizationService,
 );
-const downloadService = new DownloadService(
+const downloadService: DownloadService = new ApiDownloadServiceAdapter({
+  apiClient: httpApiClient,
+  contentCache: apiContentCache,
   contentRepository,
   downloadEventRepository,
   fileStorage,
-  downloadTokenProtector,
+  tokenProtector: downloadTokenProtector,
   clock,
   logger,
-  {
+  s3Options: {
     getStorageConfigAsync: () => s3StorageConfigStore.getConfigAsync(),
     presignedUrlService: s3PresignedUrlService,
   },
-);
-const interactionService = new InteractionService(
+});
+const interactionService: InteractionService = new ApiInteractionServiceAdapter({
+  apiClient: httpApiClient,
+  contentCache: apiContentCache,
   interactionRepository,
   contentRepository,
   taxonomyRepository,
   clock,
   logger,
-);
-const commentService = new CommentService({
+});
+const commentService: CommentService = new ApiCommentServiceAdapter({
+  apiClient: httpApiClient,
   commentRepository,
   contentRepository,
   adminRepository,
@@ -363,7 +448,8 @@ const commentService = new CommentService({
   logger,
   deletedDisplayName: t('user.deletedDisplayName'),
 });
-const contentRequestService = new ContentRequestService({
+const contentRequestService: ContentRequestService = new ApiContentRequestServiceAdapter({
+  apiClient: httpApiClient,
   contentRequestRepository,
   contentRepository,
   adminRepository,
@@ -394,7 +480,8 @@ const bookPortalService = new BookPortalService({
   searchNormalizer,
   fileStorage,
 });
-const gamePortalService = new GamePortalService({
+const gamePortalService: GamePortalService = new ApiGamePortalServiceAdapter({
+  apiClient: httpApiClient,
   gameRepository,
   packageStorage: gamePackageStorage,
   taxonomyRepository,
@@ -415,7 +502,10 @@ const studioExclusiveGameService = new StudioExclusiveGameService({
   clock,
   logger,
 });
-const homePageService = new HomePageService({
+const homePageService: HomePageService = new ApiHomePageServiceAdapter({
+  apiClient: httpApiClient,
+  contentCache: apiContentCache,
+  announcementsCache: apiHomeAnnouncementsCache,
   layoutRepository,
   contentRepository,
   taxonomyRepository,
@@ -432,7 +522,9 @@ const layoutManagementService = new LayoutManagementService({
   fileStorage,
   logger,
 });
-const announcementService = new AnnouncementService({
+const announcementService: AnnouncementService = new ApiAnnouncementServiceAdapter({
+  apiClient: httpApiClient,
+  announcementsCache: apiHomeAnnouncementsCache,
   announcementRepository,
   adminRepository,
   dismissStorage: announcementDismissStorage,
@@ -440,14 +532,16 @@ const announcementService = new AnnouncementService({
   clock,
   logger,
 });
-const analyticsDashboardService = new AnalyticsDashboardService({
-  viewEventRepository,
-  downloadEventRepository,
-  contentRepository,
-  permissionPolicyService,
-  clock,
-  logger,
-});
+const analyticsDashboardService: AnalyticsDashboardService =
+  new ApiAnalyticsDashboardServiceAdapter({
+    apiClient: httpApiClient,
+    viewEventRepository,
+    downloadEventRepository,
+    contentRepository,
+    permissionPolicyService,
+    clock,
+    logger,
+  });
 const dailyStatAggregationService = new DailyStatAggregationService(
   dataStore,
   clock,
@@ -503,12 +597,13 @@ const sitemapService = new SitemapService({
   layoutRepository,
   clock,
 });
-const smartImportService = new SmartImportService(
+const smartImportService: SmartImportService = new ApiSmartImportAdapter({
+  apiClient: httpApiClient,
   taxonomyRepository,
-  permissionPolicyService,
+  policyService: permissionPolicyService,
   searchNormalizer,
   logger,
-);
+});
 const storyService = new StoryService({
   contentRepository,
   adminRepository,
@@ -825,6 +920,7 @@ export const appContainer: AppContainer = {
   storyService,
   s3PresignedUrlService,
   storageMigrationService,
+  httpApiClient,
   recordStartupLogOnce,
   ensureInitializedAtStartup,
 };

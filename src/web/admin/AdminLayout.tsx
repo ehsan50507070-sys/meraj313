@@ -13,6 +13,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Plus,
   Settings,
   ShieldCheck,
   UserCog,
@@ -25,7 +26,12 @@ import { Button, Tag } from '../components/ui';
 import type { ResourceKey } from '../resources/fa';
 import { t } from '../resources/i18n';
 import { navigateToHash } from '../router/HashRouter';
-import { ADMIN_ROUTES, canSeeAdminNavItem } from './adminNavConfig';
+import {
+  ADMIN_ROUTES,
+  canAddAdminContent,
+  canSeeAdminNavItem,
+  isSuperAdminUser,
+} from './adminNavConfig';
 
 interface AdminLayoutProps {
   currentRoute: string;
@@ -78,10 +84,12 @@ export function AdminLayout({ currentRoute, children }: AdminLayoutProps) {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
   const normalizedPath = currentRoute.split('?')[0].replace(/^#/, '').toLowerCase() || '/admin';
+  const isSuperAdmin = isSuperAdminUser(currentUser);
+  const showAddContentButton = canAddAdminContent(currentUser, userPermissions);
   const visibleItems = ADMIN_ROUTES.filter(
     (item) =>
-      !(item.id === 'comments' && !isCommentsEnabled) &&
-      !(item.id === 'requests' && !isContentRequestsEnabled) &&
+      (isSuperAdmin || !(item.id === 'comments' && !isCommentsEnabled)) &&
+      (isSuperAdmin || !(item.id === 'requests' && !isContentRequestsEnabled)) &&
       canSeeAdminNavItem(currentUser, userPermissions, item.requirement),
   );
 
@@ -165,6 +173,18 @@ export function AdminLayout({ currentRoute, children }: AdminLayoutProps) {
                   variant={currentUser.role === 'SuperAdmin' ? 'accent' : 'neutral'}
                 />
               </div>
+            )}
+
+            {showAddContentButton && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigateToHash('/admin/content/new')}
+                startIcon={<Plus className="w-3.5 h-3.5" />}
+                className="whitespace-nowrap"
+              >
+                <span>{t('admin.content.list.addNew')}</span>
+              </Button>
             )}
 
             <Button

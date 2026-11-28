@@ -63,6 +63,7 @@ import { stage28Tests } from '../../tests/stage28.tests';
 import { stage29Tests } from '../../tests/stage29.tests';
 import { stage30Tests } from '../../tests/stage30.tests';
 import { stage31Tests } from '../../tests/stage31.tests';
+import { stage32Tests } from '../../tests/stage32.tests';
 import { runUnitTests } from '../../tests/testRunner';
 import { useAuth } from '../auth/AuthContext';
 import { useAge } from '../context/AgeContext';
@@ -121,6 +122,7 @@ const ALL_UNIT_TESTS = [
   ...stage29Tests,
   ...stage30Tests,
   ...stage31Tests,
+  ...stage32Tests,
 ];
 
 const ARCHITECTURE_LAYERS: ReadonlyArray<{

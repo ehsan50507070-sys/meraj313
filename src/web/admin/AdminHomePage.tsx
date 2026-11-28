@@ -1,11 +1,17 @@
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Plus, ShieldCheck } from 'lucide-react';
+import { ALL_PERMISSION_KEYS } from '../../core/domain/permissions';
 import { useAuth } from '../auth/AuthContext';
 import { Alert, Button, Tag } from '../components/ui';
 import { toPersianDigits } from '../resources/formatters';
 import { t } from '../resources/i18n';
 import { navigateToHash } from '../router/HashRouter';
 import { AdminLayout } from './AdminLayout';
-import { ADMIN_ROUTES, canSeeAdminNavItem } from './adminNavConfig';
+import {
+  ADMIN_ROUTES,
+  canAddAdminContent,
+  canSeeAdminNavItem,
+  isSuperAdminUser,
+} from './adminNavConfig';
 
 interface AdminHomePageProps {
   currentRoute: string;
@@ -19,11 +25,17 @@ export function AdminHomePage({ currentRoute }: AdminHomePageProps) {
     isContentRequestsEnabled,
   } = useAuth();
 
+  const isSuperAdmin = isSuperAdminUser(currentUser);
+  const showAddContentButton = canAddAdminContent(currentUser, userPermissions);
+  const effectivePermissionsCount = isSuperAdmin
+    ? ALL_PERMISSION_KEYS.length
+    : userPermissions.length;
+
   const sectionCards = ADMIN_ROUTES.filter(
     (item) =>
       item.id !== 'home' &&
-      !(item.id === 'comments' && !isCommentsEnabled) &&
-      !(item.id === 'requests' && !isContentRequestsEnabled) &&
+      (isSuperAdmin || !(item.id === 'comments' && !isCommentsEnabled)) &&
+      (isSuperAdmin || !(item.id === 'requests' && !isContentRequestsEnabled)) &&
       canSeeAdminNavItem(currentUser, userPermissions, item.requirement),
   );
 
@@ -43,12 +55,25 @@ export function AdminHomePage({ currentRoute }: AdminHomePageProps) {
               </p>
             </div>
 
-            <Tag
-              label={t('admin.home.activePermissionsLabel', {
-                count: toPersianDigits(userPermissions.length),
-              })}
-              variant="primary"
-            />
+            <div className="flex flex-wrap items-center gap-2">
+              {showAddContentButton && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => navigateToHash('/admin/content/new')}
+                  startIcon={<Plus className="w-4 h-4" />}
+                >
+                  {t('admin.content.list.addNew')}
+                </Button>
+              )}
+
+              <Tag
+                label={t('admin.home.activePermissionsLabel', {
+                  count: toPersianDigits(effectivePermissionsCount),
+                })}
+                variant="primary"
+              />
+            </div>
           </div>
         </section>
 

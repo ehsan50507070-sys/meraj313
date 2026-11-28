@@ -40,6 +40,29 @@ export default defineConfig(() => {
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      proxy: {
+        '/api': {
+          target: (
+            process.env.VITE_API_URL || 'https://meraj313-5050.liara.run/api'
+          )
+            .trim()
+            .replace(/\/api\/?$/, '')
+            .replace(/\/+$/, ''),
+          changeOrigin: true,
+          secure: true,
+          configure: (proxy) => {
+            proxy.on('proxyReq', (proxyReq) => {
+              const targetOrigin = (
+                process.env.VITE_API_URL || 'https://meraj313-5050.liara.run/api'
+              )
+                .trim()
+                .replace(/\/api\/?$/, '')
+                .replace(/\/+$/, '');
+              proxyReq.setHeader('origin', targetOrigin);
+            });
+          },
+        },
+      },
     },
   };
 });

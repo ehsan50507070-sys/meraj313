@@ -17,7 +17,11 @@ import { AdminPortalsPage } from '../admin/pages/AdminPortalsPage';
 import { AdminRequestsPage } from '../admin/pages/AdminRequestsPage';
 import { AdminSmartImportPage } from '../admin/pages/AdminSmartImportPage';
 import { AdminTaxonomyPage } from '../admin/pages/AdminTaxonomyPage';
-import { canSeeAdminNavItem, findAdminRouteSpec } from '../admin/adminNavConfig';
+import {
+  canSeeAdminNavItem,
+  findAdminRouteSpec,
+  isSuperAdminUser,
+} from '../admin/adminNavConfig';
 import { useAuth } from '../auth/AuthContext';
 import { MainLayout } from '../layouts/MainLayout';
 import { BookDetailPage } from '../pages/BookDetailPage';
@@ -144,15 +148,18 @@ export function HashRouter({ routes, defaultRoute }: HashRouterProps) {
   const isAdminRoute =
     normalizedRouteLower === '/admin' || normalizedRouteLower.startsWith('/admin/');
   const matchedAdminSpec = isAdminRoute ? findAdminRouteSpec(routeState.path) : null;
+  const isSuperAdmin = isSuperAdminUser(currentUser);
   const hasAdminShellAccess = isAuthReady && canAccessAdminRoute(currentUser);
   const isModuleDisabledAdminRoute =
-    (matchedAdminSpec?.id === 'comments' && !isCommentsEnabled) ||
-    (matchedAdminSpec?.id === 'requests' && !isContentRequestsEnabled);
+    !isSuperAdmin &&
+    ((matchedAdminSpec?.id === 'comments' && !isCommentsEnabled) ||
+      (matchedAdminSpec?.id === 'requests' && !isContentRequestsEnabled));
   const isAdminAllowed =
     hasAdminShellAccess &&
     matchedAdminSpec !== null &&
     !isModuleDisabledAdminRoute &&
-    canSeeAdminNavItem(currentUser, userPermissions, matchedAdminSpec.requirement);
+    (isSuperAdmin ||
+      canSeeAdminNavItem(currentUser, userPermissions, matchedAdminSpec.requirement));
 
   useEffect(() => {
     if (
