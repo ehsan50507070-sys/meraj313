@@ -4,9 +4,26 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+function resolveViteBasePath(command: 'build' | 'serve'): string {
+  if (command !== 'build') {
+    return '/';
+  }
+  const configured = process.env.VITE_BASE_PATH?.trim();
+  if (!configured) {
+    return '/meraj313/';
+  }
+  if (configured === './' || configured === '/') {
+    return configured;
+  }
+  const withLeadingSlash = configured.startsWith('/') || configured.startsWith('./')
+    ? configured
+    : `/${configured}`;
+  return withLeadingSlash.endsWith('/') ? withLeadingSlash : `${withLeadingSlash}/`;
+}
+
+export default defineConfig(({command}) => {
   return {
-    base: './',
+    base: resolveViteBasePath(command),
     plugins: [
       react(),
       tailwindcss(),

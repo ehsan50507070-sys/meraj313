@@ -4,6 +4,7 @@ import { AuthProvider } from './web/auth/AuthContext';
 import { AgeGateModal } from './web/components/AgeGateModal';
 import { ApiToastViewport } from './web/components/ApiToastViewport';
 import { ErrorBoundary } from './web/components/ErrorBoundary';
+import { StartupErrorBoundary } from './web/components/StartupErrorBoundary';
 import { AgeProvider } from './web/context/AgeContext';
 import { LocaleProvider, useLocale } from './web/context/LocaleContext';
 import { BooksPortalPage } from './web/pages/BooksPortalPage';
@@ -28,9 +29,19 @@ import { appContainer } from './web/services/appContainer';
 import { ThemeManager } from './web/theme/ThemeManager';
 
 // Initialize age-adaptive theme tokens on <html>, record startup log, and ensure idempotent seed/bootstrap
-ThemeManager.initialize();
-appContainer.recordStartupLogOnce();
-void appContainer.ensureInitializedAtStartup();
+try {
+  ThemeManager.initialize();
+} catch {
+  // Ignore restricted storage errors at boot so the app still renders cleanly
+}
+try {
+  appContainer.recordStartupLogOnce();
+} catch {
+  // Ignore startup logging errors when storage is unavailable
+}
+void appContainer.ensureInitializedAtStartup().catch(() => {
+  // Handled internally; never leave an unhandled rejection at startup
+});
 
 const routes: HashRouteConfig[] = [
   {
@@ -137,12 +148,14 @@ export default function App() {
   }, []);
 
   return (
-    <LocaleProvider>
-      <AuthProvider>
-        <AgeProvider>
-          <LocalizedAppShell />
-        </AgeProvider>
-      </AuthProvider>
-    </LocaleProvider>
+    <StartupErrorBoundary>
+      <LocaleProvider>
+        <AuthProvider>
+          <AgeProvider>
+            <LocalizedAppShell />
+          </AgeProvider>
+        </AuthProvider>
+      </LocaleProvider>
+    </StartupErrorBoundary>
   );
 }

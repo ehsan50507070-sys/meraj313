@@ -21,9 +21,180 @@
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        var bootState = {
+          mounted: false,
+          reported: false,
+          pendingError: null,
+          timerId: null,
+        };
+
+        function paintBootError(title, detail) {
+          var root = document.getElementById('root');
+          if (!root) {
+            bootState.pendingError = { title: title, detail: detail };
+            return;
+          }
+          bootState.pendingError = null;
+
+          while (root.firstChild) {
+            root.removeChild(root.firstChild);
+          }
+
+          var wrapper = document.createElement('div');
+          wrapper.setAttribute('dir', 'rtl');
+          wrapper.setAttribute('role', 'alert');
+          wrapper.style.cssText =
+            'min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8fafc;color:#0f172a;font-family:Vazirmatn,Tahoma,system-ui,sans-serif;';
+
+          var card = document.createElement('div');
+          card.style.cssText =
+            'width:100%;max-width:560px;background:#ffffff;border:1px solid #fecdd3;border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(15,23,42,0.06);';
+
+          var heading = document.createElement('h1');
+          heading.textContent = title || 'خطا در بارگذاری اولیه سامانه معراج اندیشه';
+          heading.style.cssText = 'margin:0 0 10px;font-size:18px;font-weight:700;color:#be123c;';
+
+          var description = document.createElement('p');
+          description.textContent =
+            'بخشی از فایل‌های برنامه یا اجرای اولیه با خطا مواجه شد. می‌توانید صفحه را دوباره بارگذاری کنید یا جزئیات فنی زیر را بررسی نمایید.';
+          description.style.cssText = 'margin:0 0 14px;font-size:14px;line-height:1.8;color:#334155;';
+
+          var pre = document.createElement('pre');
+          pre.setAttribute('dir', 'ltr');
+          pre.textContent = [
+            detail || 'Unknown startup error',
+            'URL: ' + window.location.href,
+          ].join('\n');
+          pre.style.cssText =
+            'margin:0 0 18px;padding:12px;border-radius:10px;background:#0f172a;color:#f1f5f9;font-size:12px;line-height:1.6;overflow:auto;max-height:220px;white-space:pre-wrap;word-break:break-word;text-align:left;';
+
+          var actions = document.createElement('div');
+          actions.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;';
+
+          var reloadBtn = document.createElement('button');
+          reloadBtn.type = 'button';
+          reloadBtn.textContent = 'تلاش مجدد';
+          reloadBtn.style.cssText =
+            'padding:10px 18px;border:0;border-radius:10px;background:#0f766e;color:#ffffff;font-size:14px;font-weight:600;cursor:pointer;';
+          reloadBtn.addEventListener('click', function () {
+            window.location.reload();
+          });
+
+          var homeBtn = document.createElement('button');
+          homeBtn.type = 'button';
+          homeBtn.textContent = 'بازگشت به صفحه اصلی';
+          homeBtn.style.cssText =
+            'padding:10px 18px;border:1px solid #cbd5e1;border-radius:10px;background:#ffffff;color:#334155;font-size:14px;font-weight:600;cursor:pointer;';
+          homeBtn.addEventListener('click', function () {
+            var baseHref = window.location.pathname + window.location.search + '#/';
+            window.history.replaceState(null, '', baseHref);
+            window.location.reload();
+          });
+
+          actions.appendChild(reloadBtn);
+          actions.appendChild(homeBtn);
+          card.appendChild(heading);
+          card.appendChild(description);
+          card.appendChild(pre);
+          card.appendChild(actions);
+          wrapper.appendChild(card);
+          root.appendChild(wrapper);
+        }
+
+        function renderBootError(title, detail) {
+          if (bootState.mounted || bootState.reported) {
+            return;
+          }
+          bootState.reported = true;
+          if (bootState.timerId) {
+            window.clearTimeout(bootState.timerId);
+            bootState.timerId = null;
+          }
+          paintBootError(title, detail);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+          if (bootState.pendingError && !bootState.mounted) {
+            paintBootError(bootState.pendingError.title, bootState.pendingError.detail);
+          }
+        });
+
+        window.__MERAJ_REPORT_BOOT_ERROR__ = renderBootError;
+        window.__MERAJ_MARK_MOUNTED__ = function () {
+          bootState.mounted = true;
+          bootState.pendingError = null;
+          if (bootState.timerId) {
+            window.clearTimeout(bootState.timerId);
+            bootState.timerId = null;
+          }
+        };
+
+        window.addEventListener(
+          'error',
+          function (event) {
+            if (bootState.mounted) {
+              return;
+            }
+            var target = event && event.target;
+            if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+              var assetUrl = target.src || target.href || '(unknown asset)';
+              renderBootError(
+                'خطا در بارگذاری فایل‌های بیلد سامانه',
+                'فایل مورد نیاز بارگذاری نشد (احتمال خطای 404 یا مشکل مسیر پایه):\n' + assetUrl
+              );
+              return;
+            }
+            var errMsg =
+              (event && event.error && (event.error.stack || event.error.message)) ||
+              (event && event.message) ||
+              'خطای ناشناخته در اجرای اولیه جاوااسکریپت';
+            renderBootError('خطا در اجرای اولیه سامانه معراج اندیشه', String(errMsg));
+          },
+          true
+        );
+
+        window.addEventListener('unhandledrejection', function (event) {
+          if (bootState.mounted) {
+            return;
+          }
+          var reason = event && event.reason;
+          var msg =
+            reason && (reason.stack || reason.message)
+              ? reason.stack || reason.message
+              : String(reason || 'Unhandled promise rejection during startup');
+          renderBootError('خطا در راه‌اندازی اولیه سامانه', String(msg));
+        });
+
+        bootState.timerId = window.setTimeout(function () {
+          if (!bootState.mounted) {
+            renderBootError(
+              'زمان بارگذاری اولیه سامانه به پایان رسید',
+              'اسکریپت اصلی سامانه اجرا نشد. لطفاً اتصال اینترنت، مسیر پایه فایل‌ها و کنسول مرورگر را بررسی کنید.'
+            );
+          }
+        }, 12000);
+      })();
+    </script>
   </head>
   <body class="antialiased">
-    <div id="root"></div>
+    <div id="root">
+      <div
+        id="meraj-boot-loader"
+        dir="rtl"
+        style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f8fafc;color:#0f172a;font-family:Vazirmatn,Tahoma,system-ui,sans-serif;"
+      >
+        <div style="text-align:center;max-width:420px;">
+          <p style="margin:0 0 8px;font-size:16px;font-weight:700;color:#0f766e;">
+            سامانه معراج اندیشه
+          </p>
+          <p style="margin:0;font-size:13px;color:#475569;line-height:1.8;">
+            در حال بارگذاری منابع سامانه...
+          </p>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

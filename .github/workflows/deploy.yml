@@ -24,10 +24,12 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install dependencies
         run: npm install --legacy-peer-deps
       - name: Build project
+        env:
+          VITE_BASE_PATH: /meraj313/
         run: npm run build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

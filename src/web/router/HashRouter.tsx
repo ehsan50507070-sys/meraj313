@@ -112,7 +112,11 @@ export function HashRouter({ routes, defaultRoute }: HashRouterProps) {
       if (path === '/' && !hasRootRoute) {
         const targetHash = `#${normalizedDefault}`;
         if (window.location.hash !== targetHash) {
-          window.history.replaceState(null, '', targetHash);
+          window.history.replaceState(
+            null,
+            '',
+            `${window.location.pathname}${window.location.search}${targetHash}`,
+          );
         }
         setRouteState({ path: normalizedDefault, fullHash: targetHash });
         return;
@@ -133,7 +137,11 @@ export function HashRouter({ routes, defaultRoute }: HashRouterProps) {
     if (mustForcePasswordChange && routeState.path !== '/account/change-password') {
       const targetHash = '#/account/change-password';
       if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
-        window.history.replaceState(null, '', targetHash);
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${window.location.search}${targetHash}`,
+        );
       }
       setRouteState({ path: '/account/change-password', fullHash: targetHash });
     }

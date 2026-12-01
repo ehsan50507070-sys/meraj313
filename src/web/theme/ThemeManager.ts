@@ -94,7 +94,11 @@ class ThemeManagerService {
       params.set('theme', theme);
       const nextHash = `${basePath}?${params.toString()}`;
       if (window.location.hash !== nextHash) {
-        window.history.replaceState(null, '', nextHash);
+        window.history.replaceState(
+          null,
+          '',
+          `${window.location.pathname}${window.location.search}${nextHash}`,
+        );
       }
     }
 
