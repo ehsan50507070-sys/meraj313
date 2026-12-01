@@ -23,6 +23,47 @@
     <meta name="twitter:card" content="summary_large_image" />
     <script>
       (function () {
+        if (typeof globalThis.Iterator === 'undefined') {
+          var intrinsicIterProto = {};
+          try {
+            var arrIter = [][Symbol.iterator]();
+            var arrIterProto = Object.getPrototypeOf(arrIter);
+            var baseIterProto = arrIterProto ? Object.getPrototypeOf(arrIterProto) : null;
+            if (baseIterProto && baseIterProto !== Object.prototype) {
+              intrinsicIterProto = baseIterProto;
+            }
+          } catch (e) {
+            intrinsicIterProto = {};
+          }
+          function IteratorFallback() {
+            throw new TypeError('Abstract class Iterator not directly constructable');
+          }
+          IteratorFallback.prototype = intrinsicIterProto;
+          IteratorFallback.from = function (iterable) {
+            if (iterable == null) {
+              throw new TypeError('Iterator.from called on null or undefined');
+            }
+            var items = Array.from(iterable);
+            var idx = 0;
+            var wrapper = Object.create(IteratorFallback.prototype);
+            wrapper.next = function () {
+              return idx < items.length
+                ? { value: items[idx++], done: false }
+                : { value: undefined, done: true };
+            };
+            wrapper[Symbol.iterator] = function () {
+              return wrapper;
+            };
+            return wrapper;
+          };
+          Object.defineProperty(globalThis, 'Iterator', {
+            value: IteratorFallback,
+            writable: true,
+            configurable: true,
+            enumerable: false,
+          });
+        }
+
         var bootState = {
           mounted: false,
           reported: false,

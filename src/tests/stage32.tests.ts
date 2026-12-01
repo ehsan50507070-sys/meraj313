@@ -76,6 +76,7 @@ import { DevSmsSender } from '../infrastructure/messaging/DevSmsSender';
 import { BrowserPasswordHasher } from '../infrastructure/security/BrowserPasswordHasher';
 import { HmacDownloadTokenProtector } from '../infrastructure/security/HmacDownloadTokenProtector';
 import { Html5GamePackageService } from '../infrastructure/storage/html5GamePackageService';
+import { installIteratorPolyfill } from '../polyfills/iteratorPolyfill';
 import {
   ADMIN_ROUTES,
   canAccessAdminPanel,
@@ -1636,6 +1637,48 @@ export const stage32Tests: UnitTestCase[] = [
         canSeeAdminNavItem(staffWithoutPerms, [], 'superadmin'),
         false,
         'همکار نباید به بخش انحصاری مدیر کل دسترسی داشته باشد.',
+      );
+
+      // Verify Iterator polyfill works cleanly when global Iterator is absent (legacy mobile browsers)
+      const legacyGlobal: Record<string, unknown> = {};
+      installIteratorPolyfill(legacyGlobal);
+      interface PolyfillIteratorChain {
+        join: (sep?: string) => string;
+        map: (fn: (v: unknown) => unknown) => PolyfillIteratorChain;
+        filter: (fn: (v: unknown) => boolean) => PolyfillIteratorChain;
+        toArray: () => unknown[];
+      }
+      interface PolyfillIteratorCtor {
+        new (): unknown;
+        prototype?: {
+          join?: (sep?: string) => string;
+        };
+        from?: (value: unknown) => PolyfillIteratorChain;
+      }
+      const polyfillCtor = legacyGlobal.Iterator as PolyfillIteratorCtor;
+      assert(
+        typeof polyfillCtor === 'function' && typeof polyfillCtor.from === 'function',
+        'Polyfill باید Iterator و Iterator.from را در مرورگرهای قدیمی تعریف کند.',
+      );
+      assert(
+        typeof polyfillCtor.prototype?.join === 'function',
+        'Iterator.prototype.join باید برای سازگاری با نمایشگر PDF تعریف شده باشد.',
+      );
+      const joined = polyfillCtor.from!(new Set(['الف', 'ب', 'پ'])).join('-');
+      assertEqual(
+        joined,
+        'الف-ب-پ',
+        'Iterator.from و join باید مقادیر iterable را بدون خطا تبدیل کنند.',
+      );
+      const filtered = polyfillCtor
+        .from!([1, 2, 3, 4])
+        .map((n: unknown) => Number(n) * 2)
+        .filter((n: unknown) => Number(n) > 4)
+        .toArray();
+      assertEqual(
+        filtered.join(','),
+        '6,8',
+        'متدهای map، filter و toArray روی Iterator Polyfill باید دقیق کار کنند.',
       );
     },
   },

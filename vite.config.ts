@@ -24,6 +24,9 @@ function resolveViteBasePath(command: 'build' | 'serve'): string {
 export default defineConfig(({command}) => {
   return {
     base: resolveViteBasePath(command),
+    build: {
+      target: 'es2020',
+    },
     plugins: [
       react(),
       tailwindcss(),
