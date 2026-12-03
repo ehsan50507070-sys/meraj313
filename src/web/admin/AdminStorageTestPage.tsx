@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   useCallback,
@@ -20,6 +21,7 @@ import type {
   StoredFileMetadata,
 } from '../../core/domain/storage';
 import type { UploadLimits } from '../../core/services/fileUploadService';
+import { MEDIA_UPLOAD_ACCEPT_ATTR } from '../../core/services/fileValidationService';
 import { useAuth } from '../auth/AuthContext';
 import {
   Alert,
@@ -87,10 +89,12 @@ function getCategoryLabelKey(category: FileCategory): ResourceKey {
 export function AdminStorageTestPage({ currentRoute }: AdminStorageTestPageProps) {
   const { currentUser } = useAuth();
   const [visibility, setVisibility] = useState<FileVisibility>('private');
-  const [limits, setLimits] = useState<UploadLimits>({ maxVideoMb: 500, maxOtherMb: 100 });
+  const [limits, setLimits] = useState<UploadLimits>({ maxVideoMb: 500, maxOtherMb: 500 });
   const [files, setFiles] = useState<StoredFileMetadata[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [feedback, setFeedback] = useState<{
     variant: 'success' | 'error';
@@ -127,6 +131,7 @@ export function AdminStorageTestPage({ currentRoute }: AdminStorageTestPageProps
     overrideSizeBytes?: number,
   ) => {
     setIsUploading(true);
+    setUploadProgress(0);
     setFeedback(null);
     try {
       const res = await appContainer.fileUploadService.uploadFileAsync(currentUser, {
@@ -134,19 +139,22 @@ export function AdminStorageTestPage({ currentRoute }: AdminStorageTestPageProps
         bytes,
         visibility: targetVisibility,
         overrideSizeBytes,
+        onProgress: (pct) => setUploadProgress(pct),
       });
 
       if (!res.ok || !res.metadata) {
         setFeedback({
           variant: 'error',
           title: t('admin.storage.uploadRejectedTitle'),
-          message: res.messageKey
-            ? t(res.messageKey as ResourceKey)
-            : t('storage.error.generic'),
+          message:
+            res.errorMessage ||
+            (res.messageKey ? t(res.messageKey as ResourceKey) : t('storage.error.generic')),
         });
         return;
       }
 
+      setUploadProgress(100);
+      setSelectedFile(null);
       setFeedback({
         variant: 'success',
         message: t('admin.storage.uploadSuccess', { name: res.metadata.originalFileName }),
@@ -158,25 +166,29 @@ export function AdminStorageTestPage({ currentRoute }: AdminStorageTestPageProps
     }
   };
 
-  const handleBrowserFile = async (file: File | undefined) => {
-    if (!file) {
-      return;
-    }
-    const buffer = await file.arrayBuffer();
-    await executeUpload(file.name, new Uint8Array(buffer), visibility);
+  const handleStartSelectedUpload = async () => {
+    if (!selectedFile || isUploading) return;
+    const buffer = await selectedFile.arrayBuffer();
+    await executeUpload(selectedFile.name, new Uint8Array(buffer), visibility);
   };
 
   const handleFileInputChange = (event: ChangeEvent<HTMLInputElement>) => {
     const picked = event.target.files?.[0];
     event.target.value = '';
-    void handleBrowserFile(picked);
+    if (!picked) return;
+    setSelectedFile(picked);
+    setUploadProgress(null);
+    setFeedback(null);
   };
 
   const handleDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setIsDragging(false);
     const dropped = event.dataTransfer.files?.[0];
-    void handleBrowserFile(dropped);
+    if (!dropped) return;
+    setSelectedFile(dropped);
+    setUploadProgress(null);
+    setFeedback(null);
   };
 
   const handleDelete = async (storageKey: string) => {
@@ -335,28 +347,108 @@ export function AdminStorageTestPage({ currentRoute }: AdminStorageTestPageProps
                 {t('admin.storage.dropzoneTitle')}
               </p>
               <p className="text-xs text-[var(--color-muted)]">
-                {t('admin.storage.dropzoneHint')}
+                {t('upload.supportedFormatsHint')}
               </p>
             </div>
 
             <input
               ref={fileInputRef}
               type="file"
+              accept={MEDIA_UPLOAD_ACCEPT_ATTR}
               onChange={handleFileInputChange}
               className="hidden"
             />
-            <div>
-              <Button
-                type="button"
-                variant="primary"
-                disabled={isUploading}
-                onClick={() => fileInputRef.current?.click()}
-                startIcon={<Upload className="w-4 h-4" />}
-              >
-                {isUploading
-                  ? t('admin.storage.uploadingLabel')
-                  : t('admin.storage.pickFileButton')}
-              </Button>
+
+            {selectedFile && (
+              <div className="max-w-lg mx-auto text-right p-3.5 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-xs font-semibold text-[var(--color-muted)]">
+                      {t('upload.selectedFileLabel')}
+                    </p>
+                    <p
+                      dir="ltr"
+                      className="text-xs sm:text-sm font-semibold text-[var(--color-text)] break-all text-left"
+                    >
+                      {selectedFile.name}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Tag label={formatFileSizePersian(selectedFile.size)} variant="primary" />
+                    {!isUploading && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedFile(null);
+                          setUploadProgress(null);
+                        }}
+                        aria-label={t('upload.clearSelectionAction')}
+                        className="p-1 rounded-[var(--radius-control)] text-[var(--color-muted)] hover:text-[var(--color-error-text)] hover:bg-[var(--color-surface-alt)] transition-colors cursor-pointer"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {isUploading && (
+                  <div className="space-y-1.5" role="status" aria-live="polite">
+                    <div className="w-full h-2.5 rounded-full bg-[var(--color-surface-alt)] overflow-hidden">
+                      <div
+                        className="h-full bg-[var(--color-primary)] transition-[width] duration-150"
+                        style={{ width: `${uploadProgress ?? 0}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs font-medium text-[var(--color-primary)] tabular-nums-strict">
+                      <span>
+                        {t('upload.uploadingStatus', {
+                          percent: toPersianDigits(uploadProgress ?? 0),
+                        })}
+                      </span>
+                      <span>{toPersianDigits(uploadProgress ?? 0)}٪</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {selectedFile ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    disabled={isUploading}
+                    onClick={() => void handleStartSelectedUpload()}
+                    startIcon={<Upload className="w-4 h-4" />}
+                  >
+                    {isUploading
+                      ? t('upload.uploadingStatus', {
+                          percent: toPersianDigits(uploadProgress ?? 0),
+                        })
+                      : t('upload.startUploadAction')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isUploading}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    {t('upload.changeFileAction')}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  variant="primary"
+                  disabled={isUploading}
+                  onClick={() => fileInputRef.current?.click()}
+                  startIcon={<Upload className="w-4 h-4" />}
+                >
+                  {t('admin.storage.pickFileButton')}
+                </Button>
+              )}
             </div>
           </div>
 

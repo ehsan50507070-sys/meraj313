@@ -19,13 +19,36 @@ function getThemeNameKey(theme: ThemeKey): ResourceKey {
   }
 }
 
+function getThemeDescKey(theme: ThemeKey): ResourceKey {
+  switch (theme) {
+    case 'playful':
+      return 'ageGate.themeDesc.playful';
+    case 'modern':
+      return 'ageGate.themeDesc.modern';
+    case 'editorial':
+    default:
+      return 'ageGate.themeDesc.editorial';
+  }
+}
+
+function getThemeSwatchStyle(theme: ThemeKey): { bg: string; primary: string; accent: string } {
+  switch (theme) {
+    case 'playful':
+      return { bg: '#FFF8EC', primary: '#FF7A00', accent: '#1FB6FF' };
+    case 'modern':
+      return { bg: '#0F1226', primary: '#7C5CFF', accent: '#00E0B8' };
+    case 'editorial':
+    default:
+      return { bg: '#F8FAFC', primary: '#14213D', accent: '#10B981' };
+  }
+}
+
 export function AgeGateModal() {
   const {
     activeAgeGroups,
     effectiveAgeGroup,
     isAgeReady,
     isAgeModalOpen,
-    isFirstVisitGate,
     closeAgeSelector,
     selectAgeGroup,
   } = useAge();
@@ -33,8 +56,6 @@ export function AgeGateModal() {
   const [selectingId, setSelectingId] = useState<number | null>(null);
   const titleId = useId();
   const descId = useId();
-
-  const canDismiss = !isFirstVisitGate;
 
   useEffect(() => {
     if (!isAgeModalOpen) {
@@ -45,7 +66,7 @@ export function AgeGateModal() {
     document.body.style.overflow = 'hidden';
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && canDismiss) {
+      if (event.key === 'Escape') {
         closeAgeSelector();
       }
     };
@@ -55,7 +76,7 @@ export function AgeGateModal() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isAgeModalOpen, canDismiss, closeAgeSelector]);
+  }, [isAgeModalOpen, closeAgeSelector]);
 
   if (!isAgeModalOpen) {
     return null;
@@ -83,7 +104,7 @@ export function AgeGateModal() {
     >
       <div
         className="fixed inset-0 bg-slate-950/65 backdrop-blur-[2px]"
-        onClick={canDismiss ? closeAgeSelector : undefined}
+        onClick={closeAgeSelector}
         aria-hidden="true"
       />
 
@@ -95,27 +116,21 @@ export function AgeGateModal() {
               className="text-base sm:text-lg font-bold text-[var(--color-text)] flex items-center gap-2"
             >
               <Sparkles className="w-5 h-5 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
-              <span>
-                {isFirstVisitGate
-                  ? t('ageGate.modalFirstVisitTitle')
-                  : t('ageGate.modalSwitchTitle')}
-              </span>
+              <span>{t('ageGate.modalSwitchTitle')}</span>
             </h2>
             <p id={descId} className="text-xs sm:text-sm text-[var(--color-muted)] leading-relaxed">
-              {isFirstVisitGate ? t('ageGate.modalFirstVisitDesc') : t('ageGate.modalSwitchDesc')}
+              {t('ageGate.smartSubtitle')}
             </p>
           </div>
 
-          {canDismiss && (
-            <button
-              type="button"
-              onClick={closeAgeSelector}
-              aria-label={t('ui.modal.closeAria')}
-              className="inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-[var(--radius-control)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-alt)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]"
-            >
-              <X className="w-5 h-5" aria-hidden="true" />
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={closeAgeSelector}
+            aria-label={t('ui.modal.closeAria')}
+            className="inline-flex items-center justify-center w-10 h-10 shrink-0 rounded-[var(--radius-control)] text-[var(--color-muted)] hover:text-[var(--color-text)] hover:bg-[var(--color-surface-alt)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] cursor-pointer"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
         </div>
 
         <div className="p-4 sm:p-6 overflow-y-auto flex-1">
@@ -133,6 +148,7 @@ export function AgeGateModal() {
                 const isSelected = effectiveAgeGroup?.id === group.id;
                 const isBusy = selectingId === group.id;
                 const themeKey = resolveThemeKey(group.themeKey);
+                const swatch = getThemeSwatchStyle(themeKey);
 
                 return (
                   <button
@@ -141,16 +157,32 @@ export function AgeGateModal() {
                     disabled={selectingId !== null}
                     onClick={() => void handleSelectCard(group.id)}
                     aria-pressed={isSelected}
-                    className={`w-full min-h-[104px] text-right p-4 rounded-[var(--radius-card)] border transition-colors flex flex-col justify-between gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
+                    className={`w-full min-h-[124px] text-start p-4 rounded-[var(--radius-card)] border transition-colors flex flex-col justify-between gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] cursor-pointer ${
                       isSelected
                         ? 'bg-[var(--color-surface-alt)] border-[var(--color-primary)] ring-1 ring-[var(--color-primary)]'
                         : 'bg-[var(--color-surface)] border-[var(--color-border)] hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-alt)]'
                     } ${isBusy ? 'opacity-75' : ''}`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="text-base font-bold text-[var(--color-text)]">
-                        {group.name}
-                      </span>
+                    <div className="flex items-start justify-between gap-2 w-full">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex items-center gap-0.5 p-1 rounded-md border border-[var(--color-border)] shrink-0"
+                          style={{ backgroundColor: swatch.bg }}
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-sm"
+                            style={{ backgroundColor: swatch.primary }}
+                          />
+                          <span
+                            className="w-2.5 h-2.5 rounded-sm"
+                            style={{ backgroundColor: swatch.accent }}
+                          />
+                        </span>
+                        <span className="text-base font-bold text-[var(--color-text)] truncate">
+                          {group.name}
+                        </span>
+                      </div>
                       {isSelected && (
                         <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] shrink-0">
                           <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
@@ -164,11 +196,13 @@ export function AgeGateModal() {
                         {t('ageGate.rangePrefix', {
                           range: formatAgeGroupRange(group),
                         })}
-                      </p>
-                      <p>
+                        {' · '}
                         {t('ageGate.themePrefix', {
                           theme: t(getThemeNameKey(themeKey)),
                         })}
+                      </p>
+                      <p className="leading-relaxed">
+                        {t(getThemeDescKey(themeKey))}
                       </p>
                     </div>
 
@@ -182,13 +216,11 @@ export function AgeGateModal() {
           )}
         </div>
 
-        {canDismiss && (
-          <div className="px-4 sm:px-6 py-3 bg-[var(--color-surface-alt)] border-t border-[var(--color-border)] flex items-center justify-end">
-            <Button variant="outline" size="sm" onClick={closeAgeSelector}>
-              {t('ageGate.closeButton')}
-            </Button>
-          </div>
-        )}
+        <div className="px-4 sm:px-6 py-3 bg-[var(--color-surface-alt)] border-t border-[var(--color-border)] flex items-center justify-end">
+          <Button variant="outline" size="sm" onClick={closeAgeSelector}>
+            {t('ageGate.dismissAction')}
+          </Button>
+        </div>
       </div>
     </div>
   );

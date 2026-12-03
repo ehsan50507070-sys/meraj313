@@ -6,7 +6,12 @@ import { CommentStatus } from '../core/domain/comments';
 import { ContentStatus } from '../core/domain/content';
 import { ContentRequestStatus } from '../core/domain/requests';
 import type { AgeGroup } from '../core/domain/taxonomy';
+import { applyAgeGroupRulesWithMeta } from '../core/services/ageRuleService';
 import { FileUploadService } from '../core/services/fileUploadService';
+import {
+  MAX_UPLOAD_BYTES,
+  validateUploadedFile,
+} from '../core/services/fileValidationService';
 import { SearchNormalizer } from '../core/services/searchNormalizer';
 import { validateCspPolicy } from '../core/services/securityAuditService';
 import {
@@ -41,6 +46,7 @@ import {
   ApiTaxonomyRepository,
 } from '../infrastructure/api/ApiStaffAndTaxonomyAdapters';
 import {
+  formatUploadHttpErrorMessage,
   HttpApiClient,
   type FetchLike,
 } from '../infrastructure/api/httpApiClient';
@@ -1679,6 +1685,131 @@ export const stage32Tests: UnitTestCase[] = [
         filtered.join(','),
         '6,8',
         'متدهای map، filter و toArray روی Iterator Polyfill باید دقیق کار کنند.',
+      );
+
+      // Verify 500MB video/media validation, Persian HTTP error mapping, and soft/strict age prioritization
+      assertEqual(
+        MAX_UPLOAD_BYTES,
+        500 * 1024 * 1024,
+        'حداکثر حجم مجاز آپلود باید دقیقاً ۵۰۰ مگابایت باشد.',
+      );
+
+      const mp4Bytes = new Uint8Array([
+        0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d,
+      ]);
+      const mkvBytes = new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x01, 0x00, 0x00, 0x00]);
+      const aviBytes = new Uint8Array([
+        0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x41, 0x56, 0x49, 0x20,
+      ]);
+
+      const mp420Mb = validateUploadedFile({
+        originalFileName: 'lecture-16mb.mp4',
+        bytes: mp4Bytes,
+        visibility: 'private',
+        overrideSizeBytes: 20 * 1024 * 1024,
+      });
+      assertEqual(mp420Mb.isValid, true, 'ویدیوی ۲۰ مگابایتی MP4 باید بدون خطا پذیرفته شود.');
+
+      const mov499Mb = validateUploadedFile({
+        originalFileName: 'archive-499mb.mov',
+        bytes: mp4Bytes,
+        visibility: 'private',
+        overrideSizeBytes: 499 * 1024 * 1024,
+      });
+      assertEqual(mov499Mb.isValid, true, 'ویدیوی ۴۹۹ مگابایتی MOV باید پذیرفته شود.');
+
+      const mkvValid = validateUploadedFile({
+        originalFileName: 'documentary.mkv',
+        bytes: mkvBytes,
+        visibility: 'private',
+        overrideSizeBytes: 50 * 1024 * 1024,
+      });
+      assertEqual(mkvValid.isValid, true, 'فرمت MKV باید پذیرفته شود.');
+
+      const aviValid = validateUploadedFile({
+        originalFileName: 'clip.avi',
+        bytes: aviBytes,
+        visibility: 'private',
+        overrideSizeBytes: 30 * 1024 * 1024,
+      });
+      assertEqual(aviValid.isValid, true, 'فرمت AVI باید پذیرفته شود.');
+
+      const mp4Over500Mb = validateUploadedFile({
+        originalFileName: 'too-big.mp4',
+        bytes: mp4Bytes,
+        visibility: 'private',
+        overrideSizeBytes: 501 * 1024 * 1024,
+      });
+      assertEqual(mp4Over500Mb.isValid, false, 'فایل بالای ۵۰۰ مگابایت باید رد شود.');
+      assertEqual(
+        mp4Over500Mb.errorCode,
+        'FILE_TOO_LARGE',
+        'کد خطای فایل بالای ۵۰۰ مگابایت باید FILE_TOO_LARGE باشد.',
+      );
+
+      const disguisedExe = validateUploadedFile({
+        originalFileName: 'fake-video.mp4',
+        bytes: new Uint8Array([0x4d, 0x5a, 0x90, 0x00, 0x66, 0x74, 0x79, 0x70]),
+        visibility: 'private',
+      });
+      assertEqual(
+        disguisedExe.isValid,
+        false,
+        'فایل اجرایی مخفی‌شده با پسوند MP4 همچنان باید مسدود شود.',
+      );
+
+      assertEqual(
+        formatUploadHttpErrorMessage(413, null),
+        'حجم فایل بیش از حد مجاز سرور است.',
+        'کد خطای 413 باید پیام فارسی دقیق حجم فایل را برگرداند.',
+      );
+      assertEqual(
+        formatUploadHttpErrorMessage(415, null),
+        'فرمت فایل پشتیبانی نمی‌شود.',
+        'کد خطای 415 باید پیام فارسی دقیق فرمت فایل را برگرداند.',
+      );
+
+      const childAge: AgeGroup = SAMPLE_AGE_GROUPS[0];
+      const rankingInput = [
+        {
+          item: { code: 'adult-item' },
+          ageGroupIds: [3],
+          publishedAt: '2026-01-03T00:00:00Z',
+          id: 3,
+        },
+        {
+          item: { code: 'universal-item' },
+          ageGroupIds: [],
+          publishedAt: '2026-01-02T00:00:00Z',
+          id: 2,
+        },
+        {
+          item: { code: 'child-item' },
+          ageGroupIds: [childAge.id],
+          publishedAt: '2026-01-01T00:00:00Z',
+          id: 1,
+        },
+      ];
+
+      const rankedSoft = applyAgeGroupRulesWithMeta(rankingInput, childAge);
+      assertEqual(
+        rankedSoft.map((x) => x.item.code).join(','),
+        'child-item,universal-item,adult-item',
+        'در حالت اولویت‌بندی هوشمند، محتوای هم‌سن ابتدا و سپس عمومی و سایر رده‌ها بدون مسدودسازی نمایش داده شوند.',
+      );
+      assertEqual(
+        rankedSoft[0].priorityGroup,
+        1,
+        'محتوای هم‌سن کاربر باید priorityGroup برابر ۱ (پیشنهاد ویژه) دریافت کند.',
+      );
+
+      const rankedStrict = applyAgeGroupRulesWithMeta(rankingInput, childAge, {
+        strictFilter: true,
+      });
+      assertEqual(
+        rankedStrict.map((x) => x.item.code).join(','),
+        'child-item,universal-item',
+        'با فعال‌سازی فیلتر اختصاصی سن، فقط محتوای هم‌سن و عمومی نمایش داده شود.',
       );
     },
   },

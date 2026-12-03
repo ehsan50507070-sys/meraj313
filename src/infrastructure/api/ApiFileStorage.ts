@@ -41,6 +41,10 @@ function inferExtension(fileNameOrKey: string, mimeType: string): string {
   if (lowerMime.includes('webp')) return 'webp';
   if (lowerMime.includes('pdf')) return 'pdf';
   if (lowerMime.includes('mp4')) return 'mp4';
+  if (lowerMime.includes('webm')) return 'webm';
+  if (lowerMime.includes('quicktime')) return 'mov';
+  if (lowerMime.includes('matroska')) return 'mkv';
+  if (lowerMime.includes('msvideo') || lowerMime.includes('avi')) return 'avi';
   if (lowerMime.includes('mpeg')) return 'mp3';
   return 'bin';
 }
@@ -51,7 +55,7 @@ function inferCategory(mimeType: string, extension: string): FileCategory {
   if (mime.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext)) {
     return 'image';
   }
-  if (mime.startsWith('video/') || ['mp4', 'webm', 'mov'].includes(ext)) {
+  if (mime.startsWith('video/') || ['mp4', 'webm', 'mov', 'mkv', 'avi'].includes(ext)) {
     return 'video';
   }
   if (mime.startsWith('audio/') || ['mp3', 'ogg', 'wav', 'm4a'].includes(ext)) {
@@ -126,6 +130,9 @@ export class ApiFileStorage implements IFileStorage {
     const mimeType = request.contentType || 'application/octet-stream';
     const fileName = (request.originalFileName || 'upload.bin').trim();
 
+    const totalBytes = request.bytes.byteLength;
+    request.onProgress?.(5, 0, totalBytes);
+
     const uploadTicket = await this.apiClient.post<unknown>('/contents/upload-url', {
       folder,
       fileName,
@@ -144,7 +151,16 @@ export class ApiFileStorage implements IFileStorage {
       );
     }
 
-    await this.apiClient.uploadToPresignedUrl(uploadUrl, request.bytes, mimeType);
+    request.onProgress?.(10, 0, totalBytes);
+
+    await this.apiClient.uploadToPresignedUrl(uploadUrl, request.bytes, mimeType, {
+      onProgress: (xhrPct, loaded, total) => {
+        const mappedPct = Math.min(98, 10 + Math.round((xhrPct / 100) * 88));
+        request.onProgress?.(mappedPct, loaded, total);
+      },
+    });
+
+    request.onProgress?.(100, totalBytes, totalBytes);
 
     const extension = inferExtension(fileName, mimeType);
     const category = inferCategory(mimeType, extension);

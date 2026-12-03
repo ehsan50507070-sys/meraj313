@@ -772,16 +772,17 @@ export class ApiContentCatalogAdapter extends ContentCatalogService {
     const page = Math.max(1, query.page ?? 1);
     const pageSize = Math.max(1, query.pageSize ?? DEFAULT_CATALOG_PAGE_SIZE);
 
-    let ageGroupKeyParam = query.activeAgeGroup?.key ?? undefined;
-    if (
-      !ageGroupKeyParam &&
-      query.filterAgeGroupIds &&
-      query.filterAgeGroupIds.length > 0
-    ) {
+    // Only restrict the backend query by ageGroup when the user explicitly selects an age filter pill
+    // or enables "Only show content matching my age" (strictAgeOnly). Otherwise fetch all content
+    // and soft-prioritize matching items to the top.
+    let ageGroupKeyParam: string | undefined = undefined;
+    if (query.filterAgeGroupIds && query.filterAgeGroupIds.length > 0) {
       const matchedAg = taxonomy.ageGroups.find(
         (ag) => ag.id === query.filterAgeGroupIds![0],
       );
       ageGroupKeyParam = matchedAg?.key;
+    } else if (query.strictAgeOnly && query.activeAgeGroup) {
+      ageGroupKeyParam = query.activeAgeGroup.key;
     }
 
     const response = await this.apiClient.get<unknown>('/contents', {
@@ -822,7 +823,7 @@ export class ApiContentCatalogAdapter extends ContentCatalogService {
       ageGroups: {},
     };
 
-    const cards: CatalogContentCardItem[] = mappedRecords.map((record) => {
+    const rawCards: CatalogContentCardItem[] = mappedRecords.map((record) => {
       facetsCounts.formats[record.item.format] =
         (facetsCounts.formats[record.item.format] ?? 0) + 1;
       if (record.item.impactLevelId !== null) {
@@ -867,6 +868,13 @@ export class ApiContentCatalogAdapter extends ContentCatalogService {
         priorityGroup: computePriorityGroup(record.ageGroupIds, query.activeAgeGroup),
       };
     });
+
+    // Apply client-side soft ranking so matching persona items (priorityGroup === 1) appear first
+    const sortMode = query.sort ?? 'latest';
+    const cards =
+      sortMode === 'latest' && query.activeAgeGroup
+        ? [...rawCards].sort((a, b) => a.priorityGroup - b.priorityGroup)
+        : rawCards;
 
     const pagination = asRecord(rec.pagination);
     const totalCount = asNumber(

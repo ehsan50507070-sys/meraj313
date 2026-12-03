@@ -71,6 +71,11 @@ export function HomeShelfRow({ shelfModel, thumbnailUrls }: HomeShelfRowProps) {
                   summary={item.summary}
                   thumbnailUrl={thumbnailUrls[item.id]}
                   thumbnailAlt={item.title}
+                  recommendedBadge={
+                    entry.priorityGroup === 1
+                      ? t('catalog.recommendedBadge')
+                      : undefined
+                  }
                   onSelect={() =>
                     navigateToHash(`/content/${encodeURIComponent(item.slug)}`)
                   }

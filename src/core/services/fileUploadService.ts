@@ -33,14 +33,18 @@ export interface UploadFileInput {
   bytes: Uint8Array;
   visibility: FileVisibility;
   overrideSizeBytes?: number;
+  onProgress?: (percent: number, loadedBytes: number, totalBytes: number) => void;
 }
 
 export interface UploadFileResult {
   ok: boolean;
   statusCode: 200 | 400 | 403 | 404;
   metadata?: StoredFileMetadata;
-  errorCode?: FileValidationErrorCode | 'NOT_FOUND' | 'FORBIDDEN';
+  errorCode?: FileValidationErrorCode | 'NOT_FOUND' | 'FORBIDDEN' | 'UPLOAD_FAILED';
   messageKey?: string;
+  /** Exact localized server/HTTP diagnostic message when available (e.g. HTTP 413/415 or API error) */
+  errorMessage?: string;
+  httpStatus?: number;
   validation?: FileValidationResult;
 }
 
@@ -120,9 +124,12 @@ export class FileUploadService {
       this.adminRepository.getSiteSettingByKey('Upload.MaxOtherMb'),
     ]);
 
+    const configuredVideoMb = parsePositiveLimitMb(videoSetting?.value, DEFAULT_MAX_VIDEO_MB);
+    const configuredOtherMb = parsePositiveLimitMb(otherSetting?.value, DEFAULT_MAX_OTHER_MB);
+
     return {
-      maxVideoMb: parsePositiveLimitMb(videoSetting?.value, DEFAULT_MAX_VIDEO_MB),
-      maxOtherMb: parsePositiveLimitMb(otherSetting?.value, DEFAULT_MAX_OTHER_MB),
+      maxVideoMb: Math.max(configuredVideoMb, DEFAULT_MAX_VIDEO_MB),
+      maxOtherMb: Math.max(configuredOtherMb, DEFAULT_MAX_OTHER_MB),
     };
   }
 
@@ -177,13 +184,47 @@ export class FileUploadService {
       };
     }
 
-    const metadata = await this.fileStorage.saveAsync({
-      bytes: input.bytes,
-      originalFileName: input.originalFileName,
-      contentType: validation.detectedMimeType,
-      visibility: input.visibility,
-      uploadedById: actor.id,
-    });
+    let metadata: StoredFileMetadata;
+    try {
+      metadata = await this.fileStorage.saveAsync({
+        bytes: input.bytes,
+        originalFileName: input.originalFileName,
+        contentType: validation.detectedMimeType,
+        visibility: input.visibility,
+        uploadedById: actor.id,
+        onProgress: input.onProgress,
+      });
+    } catch (uploadErr) {
+      const errObj = uploadErr as {
+        status?: number;
+        serverMessage?: string;
+        message?: string;
+      };
+      const httpStatus = typeof errObj?.status === 'number' ? errObj.status : undefined;
+      const serverMessage =
+        typeof errObj?.serverMessage === 'string' && errObj.serverMessage.trim().length > 0
+          ? errObj.serverMessage.trim()
+          : typeof errObj?.message === 'string' && errObj.message.trim().length > 0
+            ? errObj.message.trim()
+            : undefined;
+
+      this.logger.error('FILE_UPLOAD_STORAGE_FAILED', {
+        userId: actor.id,
+        fileName: input.originalFileName,
+        httpStatus: httpStatus ?? null,
+        error: serverMessage ?? 'UNKNOWN',
+      });
+
+      return {
+        ok: false,
+        statusCode: httpStatus === 403 ? 403 : 400,
+        errorCode: 'UPLOAD_FAILED',
+        messageKey: 'storage.error.generic',
+        errorMessage: serverMessage,
+        httpStatus,
+        validation,
+      };
+    }
 
     this.logger.info('FILE_UPLOAD_SAVED', {
       userId: actor.id,

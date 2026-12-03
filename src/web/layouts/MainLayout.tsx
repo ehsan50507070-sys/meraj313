@@ -96,6 +96,28 @@ export function MainLayout({
     }
   }, [lastSwitchNotice, effectiveAgeGroup, clearLastSwitchNotice]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [currentRoute]);
+
   const normalizedPath = currentRoute.split('?')[0].replace(/^#/, '') || '/';
   const isContentBankActive =
     normalizedPath === '/content' || normalizedPath.startsWith('/content/');
@@ -246,61 +268,61 @@ export function MainLayout({
     }
   };
 
+  const isRtl = language === 'fa';
+
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)] overflow-x-hidden">
+    <div className="w-full max-w-full min-h-screen flex flex-col bg-[var(--color-bg)] text-[var(--color-text)] overflow-x-hidden">
       {/* Stage 26: Full-width Urgent News Ticker directly above sticky Header */}
       <NewsTickerBar currentRoute={currentRoute} />
 
-      {/* Sticky Top Header (compact for mobile <= 15% viewport height) */}
-      <header className="sticky top-0 z-40 bg-[var(--color-surface)] border-b border-[var(--color-border)]">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
-          {/* Right (RTL Start): Simple text logo + brand name */}
-          <div className="flex items-center gap-2 shrink-0">
+      {/* Sticky Top Header with clean backdrop blur & strict zero overflow on 360px-480px */}
+      <header className="sticky top-0 z-40 w-full max-w-full bg-[var(--color-header-bg)] backdrop-blur-md border-b border-[var(--color-border)]">
+        <div className="w-full max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+          {/* Start (RTL Right): Mobile Drawer Trigger + Brand Name */}
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              onClick={() => setMobileMenuOpen(true)}
               aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
               aria-label={t('layout.header.menuToggleAria')}
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-[var(--radius-control)] text-[var(--color-text)] hover:bg-[var(--color-surface-alt)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]"
+              className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-[var(--radius-control)] text-[var(--color-text)] hover:bg-[var(--color-surface-alt)] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] cursor-pointer"
             >
-              {mobileMenuOpen ? (
-                <X className="w-5 h-5" aria-hidden="true" />
-              ) : (
-                <Menu className="w-5 h-5" aria-hidden="true" />
-              )}
+              <Menu className="w-5 h-5" aria-hidden="true" />
             </button>
 
             <a
               href="#/"
-              className="text-base sm:text-lg font-bold tracking-tight text-[var(--color-text)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)] rounded-sm"
+              className="text-sm sm:text-lg font-bold tracking-tight text-[var(--color-text)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--color-primary)] rounded-sm"
             >
               {siteTitle || t('app.name')}
             </a>
           </div>
 
-          {/* Center: Live Autocomplete Search Input (Desktop) */}
+          {/* Center: Live Autocomplete Search Input (Desktop md+) */}
           <HeaderSearchBox
             currentRoute={currentRoute}
             inputId="header-search-input"
-            className="hidden md:block flex-1 max-w-md"
+            className="hidden md:block flex-1 max-w-md min-w-0"
           />
 
-          {/* Left (RTL End): Language switcher, Age switcher, personalization, favorites, account */}
+          {/* End (RTL Left): Compact Theme/Age-Persona Pill + Auth/Profile Controls (+ Desktop Utilities) */}
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Desktop Language Switcher (collapsed into mobile drawer on < md) */}
             <div
               role="group"
               aria-label={t('layout.header.languageSwitchAria')}
-              className="inline-flex items-center rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-alt)] p-0.5 shrink-0"
+              className="hidden md:inline-flex items-center rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-alt)] p-0.5 shrink-0"
             >
               <Globe
-                className="hidden sm:inline-block w-3.5 h-3.5 mx-1 text-[var(--color-muted)] shrink-0"
+                className="w-3.5 h-3.5 mx-1 text-[var(--color-muted)] shrink-0"
                 aria-hidden="true"
               />
               <button
                 type="button"
                 aria-pressed={language === 'fa'}
                 onClick={() => setLanguage('fa')}
-                className={`min-h-[30px] px-1.5 sm:px-2 py-0.5 text-[11px] font-semibold rounded-[calc(var(--radius-control)-2px)] transition-colors whitespace-nowrap ${
+                className={`min-h-[30px] px-2 py-0.5 text-[11px] font-semibold rounded-[calc(var(--radius-control)-2px)] transition-colors whitespace-nowrap cursor-pointer ${
                   language === 'fa'
                     ? 'bg-[var(--color-primary-button)] text-[var(--color-on-primary)]'
                     : 'text-[var(--color-text)] hover:bg-[var(--color-surface)]'
@@ -312,7 +334,7 @@ export function MainLayout({
                 type="button"
                 aria-pressed={language === 'en'}
                 onClick={() => setLanguage('en')}
-                className={`min-h-[30px] px-1.5 sm:px-2 py-0.5 text-[11px] font-semibold rounded-[calc(var(--radius-control)-2px)] transition-colors whitespace-nowrap ${
+                className={`min-h-[30px] px-2 py-0.5 text-[11px] font-semibold rounded-[calc(var(--radius-control)-2px)] transition-colors whitespace-nowrap cursor-pointer ${
                   language === 'en'
                     ? 'bg-[var(--color-primary-button)] text-[var(--color-on-primary)]'
                     : 'text-[var(--color-text)] hover:bg-[var(--color-surface)]'
@@ -322,21 +344,26 @@ export function MainLayout({
               </button>
             </div>
 
+            {/* Compact Theme/Age-Persona Quick-Switcher Pill (Always Visible) */}
             <button
               type="button"
               onClick={openAgeSelector}
-              title={t('ageGate.headerAriaLabel')}
-              aria-label={t('ageGate.headerAriaLabel')}
-              className="inline-flex items-center gap-1.5 min-h-[38px] max-w-[112px] sm:max-w-none px-2 sm:px-3 py-1.5 text-xs font-medium rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface-alt)] text-[var(--color-text)] hover:border-[var(--color-muted)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]"
+              title={t('layout.header.personaSwitcherAria')}
+              aria-label={t('layout.header.personaSwitcherAria')}
+              className="inline-flex items-center gap-1 min-h-[34px] sm:min-h-[38px] px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface-alt)] text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] cursor-pointer"
             >
-              <Sparkles className="w-3.5 h-3.5 shrink-0 text-[var(--color-primary)]" aria-hidden="true" />
-              <span className="truncate">
+              <Sparkles
+                className="w-3.5 h-3.5 shrink-0 text-[var(--color-primary)]"
+                aria-hidden="true"
+              />
+              <span className="max-w-[68px] sm:max-w-none truncate">
                 {effectiveAgeGroup
-                  ? t('ageGate.headerSwitchLabel', { name: effectiveAgeGroup.name })
+                  ? effectiveAgeGroup.name
                   : t('ageGate.headerUnselectedLabel')}
               </span>
             </button>
 
+            {/* Desktop Personalization Toggle (also available in mobile drawer) */}
             <button
               type="button"
               role="switch"
@@ -349,7 +376,7 @@ export function MainLayout({
                   : t('layout.header.personalizeToggleAria')
               }
               onClick={() => void handleTogglePersonalization()}
-              className={`hidden lg:inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-[var(--radius-control)] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] ${
+              className={`hidden xl:inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 text-xs font-medium rounded-[var(--radius-control)] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] cursor-pointer ${
                 !personalizationState.globalEnabled
                   ? 'bg-[var(--color-surface-alt)] text-[var(--color-muted)] border-[var(--color-border)] opacity-60 cursor-not-allowed'
                   : personalizationState.effectiveEnabled
@@ -367,6 +394,7 @@ export function MainLayout({
               </span>
             </button>
 
+            {/* Desktop Favorites Button (also available in mobile drawer) */}
             <button
               type="button"
               onClick={handleOpenFavorites}
@@ -378,7 +406,7 @@ export function MainLayout({
                   : t('layout.header.favoritesAriaLabel')
               }
               title={t('layout.header.favoritesAriaLabel')}
-              className="inline-flex items-center justify-center gap-1 min-w-[38px] min-h-[38px] px-2 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-alt)] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]"
+              className="hidden md:inline-flex items-center justify-center gap-1 min-w-[38px] min-h-[38px] px-2 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-alt)] transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] cursor-pointer"
             >
               <Heart
                 className={`w-4 h-4 shrink-0 ${favoritesCount > 0 ? 'fill-current text-[var(--color-primary)]' : ''}`}
@@ -391,18 +419,18 @@ export function MainLayout({
               )}
             </button>
 
+            {/* Always-Visible Compact Auth / Authenticated Profile Controls */}
             {currentUser ? (
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 {canAccessAdminPanel(currentUser) && (
-                  <Button
-                    variant="primary"
-                    size="sm"
+                  <button
+                    type="button"
                     onClick={() => navigateToHash('/admin')}
-                    startIcon={<ShieldCheck className="w-3.5 h-3.5" />}
-                    className="px-2.5 sm:px-3 whitespace-nowrap"
+                    className="inline-flex items-center gap-1 min-h-[34px] sm:min-h-[38px] px-2.5 py-1.5 text-xs sm:text-sm font-semibold rounded-[var(--radius-control)] bg-[var(--color-primary-button)] text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] cursor-pointer"
                   >
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>{t('admin.brandBadge')}</span>
-                  </Button>
+                  </button>
                 )}
 
                 <button
@@ -410,14 +438,14 @@ export function MainLayout({
                   onClick={() => navigateToHash('/account/profile')}
                   title={t('layout.header.profileAction')}
                   aria-label={t('layout.header.profileAction')}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 py-1.5 text-xs font-semibold rounded-[var(--radius-control)] bg-[var(--color-surface-alt)] border border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)]"
+                  className="inline-flex items-center gap-1 min-h-[34px] sm:min-h-[38px] px-2.5 py-1.5 text-xs sm:text-sm font-semibold rounded-[var(--radius-control)] bg-[var(--color-surface-alt)] border border-[var(--color-border-strong)] text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] cursor-pointer"
                 >
-                  <User className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
-                  <span className="max-w-[84px] sm:max-w-[140px] truncate">
+                  <User
+                    className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span className="max-w-[66px] sm:max-w-[130px] truncate">
                     {currentUser.displayName}
-                  </span>
-                  <span className="hidden lg:inline text-[var(--color-muted)] font-normal">
-                    ({t('layout.header.profileAction')})
                   </span>
                 </button>
 
@@ -427,7 +455,7 @@ export function MainLayout({
                     size="sm"
                     onClick={() => navigateToHash('/account/change-password')}
                     startIcon={<KeyRound className="w-3.5 h-3.5" />}
-                    className="hidden sm:inline-flex px-2.5"
+                    className="hidden lg:inline-flex px-2.5 whitespace-nowrap shrink-0"
                   >
                     <span>{t('layout.header.changePasswordAction')}</span>
                   </Button>
@@ -441,22 +469,28 @@ export function MainLayout({
                   }}
                   aria-label={t('layout.header.logoutAction')}
                   startIcon={<LogOut className="w-3.5 h-3.5" />}
-                  className="px-2 sm:px-2.5"
+                  className="hidden md:inline-flex px-2 sm:px-2.5 whitespace-nowrap shrink-0"
                 >
-                  <span className="hidden sm:inline">{t('layout.header.logoutAction')}</span>
+                  <span>{t('layout.header.logoutAction')}</span>
                 </Button>
               </div>
             ) : (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => navigateToHash('/account/login')}
-                startIcon={<User className="w-3.5 h-3.5" />}
-                className="px-2.5 sm:px-3.5"
-              >
-                <span className="hidden sm:inline">{t('layout.header.accountAction')}</span>
-                <span className="sm:hidden">{t('layout.header.accountAction').split(' ')[0]}</span>
-              </Button>
+              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => navigateToHash('/account/login')}
+                  className="inline-flex items-center justify-center min-h-[34px] sm:min-h-[38px] px-2.5 py-1.5 text-xs sm:text-sm font-semibold rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-alt)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] cursor-pointer"
+                >
+                  {t('layout.header.loginButton')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToHash('/account/register')}
+                  className="inline-flex items-center justify-center min-h-[34px] sm:min-h-[38px] px-2.5 py-1.5 text-xs sm:text-sm font-semibold rounded-[var(--radius-control)] bg-[var(--color-primary-button)] text-[var(--color-on-primary)] hover:bg-[var(--color-primary-hover)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] cursor-pointer"
+                >
+                  {t('layout.header.registerButton')}
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -583,200 +617,371 @@ export function MainLayout({
             </span>
           </div>
 
-          {/* Mobile Live Search + Compact Nav Links */}
-          <div className="md:hidden py-2.5 space-y-2.5">
+          {/* Mobile Live Search Bar (secondary links live in the RTL slide-over drawer) */}
+          <div className="md:hidden py-2">
             <HeaderSearchBox
               currentRoute={currentRoute}
               inputId="mobile-search-input"
               onNavigate={() => setMobileMenuOpen(false)}
             />
-
-            {mobileMenuOpen && (
-              <div className="pt-2 border-t border-[var(--color-border)] space-y-2.5">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-                  <a
-                    href="#/"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`py-1 whitespace-nowrap ${
-                      normalizedPath === '/'
-                        ? 'font-bold text-[var(--color-text)] underline underline-offset-4'
-                        : 'text-[var(--color-muted)]'
-                    }`}
-                  >
-                    {t('layout.nav.home')}
-                  </a>
-                  <a
-                    href="#/content"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`py-1 whitespace-nowrap ${
-                      isContentBankActive
-                        ? 'font-bold text-[var(--color-text)] underline underline-offset-4'
-                        : 'text-[var(--color-muted)]'
-                    }`}
-                  >
-                    {t('layout.nav.contentBank')}
-                  </a>
-                  {isFilmsEnabled && (
-                    <a
-                      href="#/films"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`py-1 whitespace-nowrap ${
-                        isFilmsActive
-                          ? 'font-bold text-[var(--color-text)] underline underline-offset-4'
-                          : 'text-[var(--color-muted)]'
-                      }`}
-                    >
-                      {t('layout.nav.films')}
-                    </a>
-                  )}
-                  {isBooksEnabled && (
-                    <a
-                      href="#/books"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`py-1 whitespace-nowrap ${
-                        isBooksActive
-                          ? 'font-bold text-[var(--color-text)] underline underline-offset-4'
-                          : 'text-[var(--color-muted)]'
-                      }`}
-                    >
-                      {t('layout.nav.books')}
-                    </a>
-                  )}
-                  {isGamesEnabled && (
-                    <a
-                      href="#/games"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`py-1 whitespace-nowrap ${
-                        isGamesActive
-                          ? 'font-bold text-[var(--color-text)] underline underline-offset-4'
-                          : 'text-[var(--color-muted)]'
-                      }`}
-                    >
-                      {t('layout.nav.games')}
-                    </a>
-                  )}
-                  {isContentRequestsEnabled && (
-                    <a
-                      href="#/requests"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`py-1 whitespace-nowrap ${
-                        isRequestsActive
-                          ? 'font-bold text-[var(--color-text)] underline underline-offset-4'
-                          : 'text-[var(--color-muted)]'
-                      }`}
-                    >
-                      {t('layout.nav.requests')}
-                    </a>
-                  )}
-                  <a
-                    href="#/health"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`py-1 whitespace-nowrap ${
-                      normalizedPath === '/health'
-                        ? 'font-bold text-[var(--color-text)] underline underline-offset-4'
-                        : 'text-[var(--color-muted)]'
-                    }`}
-                  >
-                    {t('layout.nav.health')}
-                  </a>
-                  {envConfig.isDevPreview && (
-                    <a
-                      href="#/dev/components"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`py-1 whitespace-nowrap ${
-                        normalizedPath === '/dev/components'
-                          ? 'font-bold text-[var(--color-text)] underline underline-offset-4'
-                          : 'text-[var(--color-muted)]'
-                      }`}
-                    >
-                      {t('layout.nav.devComponents')}
-                    </a>
-                  )}
-                  {canAccessAdminPanel(currentUser) && (
-                    <a
-                      href="#/admin"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="inline-flex items-center gap-1.5 py-1 whitespace-nowrap font-bold text-[var(--color-primary)]"
-                    >
-                      <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>{t('admin.brandBadge')}</span>
-                    </a>
-                  )}
-                </div>
-
-                <TopicMobileAccordion onNavigate={() => setMobileMenuOpen(false)} />
-
-                <div className="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={personalizationState.effectiveEnabled}
-                    aria-label={t('layout.header.personalizeToggleAria')}
-                    disabled={!personalizationState.globalEnabled || isTogglingPersonalization}
-                    onClick={() => void handleTogglePersonalization()}
-                    className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 text-xs font-medium rounded-[var(--radius-control)] border transition-colors whitespace-nowrap ${
-                      !personalizationState.globalEnabled
-                        ? 'bg-[var(--color-surface-alt)] text-[var(--color-muted)] border-[var(--color-border)] opacity-60 cursor-not-allowed'
-                        : personalizationState.effectiveEnabled
-                          ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-transparent'
-                          : 'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)]'
-                    }`}
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span>
-                      {!personalizationState.globalEnabled
-                        ? t('layout.header.personalizeDisabledByAdmin')
-                        : personalizationState.effectiveEnabled
-                          ? t('layout.header.personalizeActive')
-                          : t('layout.header.personalizeInactive')}
-                    </span>
-                  </button>
-                </div>
-
-                {currentUser && (
-                  <div className="pt-2 border-t border-[var(--color-border)] flex flex-wrap items-center gap-2">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        navigateToHash('/account/profile');
-                      }}
-                      startIcon={<User className="w-3.5 h-3.5" />}
-                    >
-                      {t('layout.header.profileAction')}
-                    </Button>
-                    {currentUser.passwordHash !== null && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setMobileMenuOpen(false);
-                          navigateToHash('/account/change-password');
-                        }}
-                        startIcon={<KeyRound className="w-3.5 h-3.5" />}
-                      >
-                        {t('layout.header.changePasswordAction')}
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        void logout().then(() => navigateToHash('/'));
-                      }}
-                      startIcon={<LogOut className="w-3.5 h-3.5" />}
-                    >
-                      {t('layout.header.logoutAction')}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
           </div>
         </div>
       </nav>
+
+      {/* Smooth RTL-Friendly Mobile Slide-Over Navigation Drawer (< md / 768px) */}
+      <div
+        id="mobile-nav-drawer"
+        aria-hidden={!mobileMenuOpen}
+        className={`md:hidden fixed inset-0 z-50 transition-opacity duration-200 ${
+          mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        {/* Dimmed Backdrop */}
+        <div
+          className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+
+        {/* Slide-Over Panel (slides from right in RTL, left in LTR) */}
+        <aside
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('layout.drawer.title')}
+          className={`absolute inset-y-0 ${
+            isRtl ? 'right-0 border-l' : 'left-0 border-r'
+          } w-[84vw] max-w-[320px] bg-[var(--color-surface)] border-[var(--color-border)] shadow-[var(--shadow-modal)] flex flex-col transition-transform duration-200 ease-out ${
+            mobileMenuOpen
+              ? 'translate-x-0'
+              : isRtl
+                ? 'translate-x-full'
+                : '-translate-x-full'
+          }`}
+        >
+          {/* Drawer Header */}
+          <div className="flex items-center justify-between gap-2 px-4 h-14 border-b border-[var(--color-border)] shrink-0">
+            <span className="text-sm font-bold text-[var(--color-text)] truncate">
+              {siteTitle || t('layout.drawer.title')}
+            </span>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label={t('layout.drawer.closeAria')}
+              className="inline-flex items-center justify-center w-10 h-10 rounded-[var(--radius-control)] text-[var(--color-text)] hover:bg-[var(--color-surface-alt)] transition-colors shrink-0 cursor-pointer"
+            >
+              <X className="w-5 h-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Drawer Body */}
+          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
+            {/* Primary Navigation Links */}
+            <div className="space-y-1">
+              <p className="px-2 text-[11px] font-semibold text-[var(--color-muted)] uppercase tracking-wide">
+                {t('layout.drawer.navigationTitle')}
+              </p>
+              <div className="flex flex-col gap-0.5 text-sm">
+                <a
+                  href="#/"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`min-h-[44px] px-3 rounded-[var(--radius-control)] flex items-center transition-colors ${
+                    normalizedPath === '/'
+                      ? 'bg-[var(--color-surface-alt)] font-bold text-[var(--color-primary)]'
+                      : 'text-[var(--color-text)] hover:bg-[var(--color-surface-alt)]'
+                  }`}
+                >
+                  {t('layout.nav.home')}
+                </a>
+                <a
+                  href="#/content"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`min-h-[44px] px-3 rounded-[var(--radius-control)] flex items-center transition-colors ${
+                    isContentBankActive
+                      ? 'bg-[var(--color-surface-alt)] font-bold text-[var(--color-primary)]'
+                      : 'text-[var(--color-text)] hover:bg-[var(--color-surface-alt)]'
+                  }`}
+                >
+                  {t('layout.nav.contentBank')}
+                </a>
+                {isFilmsEnabled && (
+                  <a
+                    href="#/films"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`min-h-[44px] px-3 rounded-[var(--radius-control)] flex items-center transition-colors ${
+                      isFilmsActive
+                        ? 'bg-[var(--color-surface-alt)] font-bold text-[var(--color-primary)]'
+                        : 'text-[var(--color-text)] hover:bg-[var(--color-surface-alt)]'
+                    }`}
+                  >
+                    {t('layout.nav.films')}
+                  </a>
+                )}
+                {isBooksEnabled && (
+                  <a
+                    href="#/books"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`min-h-[44px] px-3 rounded-[var(--radius-control)] flex items-center transition-colors ${
+                      isBooksActive
+                        ? 'bg-[var(--color-surface-alt)] font-bold text-[var(--color-primary)]'
+                        : 'text-[var(--color-text)] hover:bg-[var(--color-surface-alt)]'
+                    }`}
+                  >
+                    {t('layout.nav.books')}
+                  </a>
+                )}
+                {isGamesEnabled && (
+                  <a
+                    href="#/games"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`min-h-[44px] px-3 rounded-[var(--radius-control)] flex items-center transition-colors ${
+                      isGamesActive
+                        ? 'bg-[var(--color-surface-alt)] font-bold text-[var(--color-primary)]'
+                        : 'text-[var(--color-text)] hover:bg-[var(--color-surface-alt)]'
+                    }`}
+                  >
+                    {t('layout.nav.games')}
+                  </a>
+                )}
+                {isContentRequestsEnabled && (
+                  <a
+                    href="#/requests"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`min-h-[44px] px-3 rounded-[var(--radius-control)] flex items-center transition-colors ${
+                      isRequestsActive
+                        ? 'bg-[var(--color-surface-alt)] font-bold text-[var(--color-primary)]'
+                        : 'text-[var(--color-text)] hover:bg-[var(--color-surface-alt)]'
+                    }`}
+                  >
+                    {t('layout.nav.requests')}
+                  </a>
+                )}
+                <a
+                  href="#/health"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`min-h-[44px] px-3 rounded-[var(--radius-control)] flex items-center transition-colors ${
+                    normalizedPath === '/health'
+                      ? 'bg-[var(--color-surface-alt)] font-bold text-[var(--color-primary)]'
+                      : 'text-[var(--color-text)] hover:bg-[var(--color-surface-alt)]'
+                  }`}
+                >
+                  {t('layout.nav.health')}
+                </a>
+                {envConfig.isDevPreview && (
+                  <a
+                    href="#/dev/components"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`min-h-[44px] px-3 rounded-[var(--radius-control)] flex items-center transition-colors ${
+                      normalizedPath === '/dev/components'
+                        ? 'bg-[var(--color-surface-alt)] font-bold text-[var(--color-primary)]'
+                        : 'text-[var(--color-text)] hover:bg-[var(--color-surface-alt)]'
+                    }`}
+                  >
+                    {t('layout.nav.devComponents')}
+                  </a>
+                )}
+                {canAccessAdminPanel(currentUser) && (
+                  <a
+                    href="#/admin"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="min-h-[44px] px-3 rounded-[var(--radius-control)] flex items-center gap-2 font-bold text-[var(--color-primary)] bg-[var(--color-surface-alt)] hover:opacity-90 transition-opacity"
+                  >
+                    <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>{t('admin.brandBadge')}</span>
+                  </a>
+                )}
+              </div>
+            </div>
+
+            {/* Topic Tree Accordion */}
+            <div className="pt-3 border-t border-[var(--color-border)]">
+              <TopicMobileAccordion onNavigate={() => setMobileMenuOpen(false)} />
+            </div>
+
+            {/* Preferences & Secondary Utilities */}
+            <div className="pt-3 border-t border-[var(--color-border)] space-y-2.5">
+              <p className="px-2 text-[11px] font-semibold text-[var(--color-muted)] uppercase tracking-wide">
+                {t('layout.drawer.preferencesTitle')}
+              </p>
+
+              {/* Language Switcher */}
+              <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-[var(--radius-control)] bg-[var(--color-surface-alt)]">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--color-text)]">
+                  <Globe className="w-4 h-4 text-[var(--color-muted)]" aria-hidden="true" />
+                  <span>{t('layout.header.languageSwitchAria')}</span>
+                </span>
+                <div className="inline-flex items-center rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] p-0.5">
+                  <button
+                    type="button"
+                    aria-pressed={language === 'fa'}
+                    onClick={() => setLanguage('fa')}
+                    className={`min-h-[30px] px-2.5 py-0.5 text-xs font-semibold rounded-[calc(var(--radius-control)-2px)] transition-colors cursor-pointer ${
+                      language === 'fa'
+                        ? 'bg-[var(--color-primary-button)] text-[var(--color-on-primary)]'
+                        : 'text-[var(--color-text)]'
+                    }`}
+                  >
+                    {t('layout.header.languageFaLabel')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={language === 'en'}
+                    onClick={() => setLanguage('en')}
+                    className={`min-h-[30px] px-2.5 py-0.5 text-xs font-semibold rounded-[calc(var(--radius-control)-2px)] transition-colors cursor-pointer ${
+                      language === 'en'
+                        ? 'bg-[var(--color-primary-button)] text-[var(--color-on-primary)]'
+                        : 'text-[var(--color-text)]'
+                    }`}
+                  >
+                    {t('layout.header.languageEnLabel')}
+                  </button>
+                </div>
+              </div>
+
+              {/* Theme & Age Persona Quick-Switcher */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openAgeSelector();
+                }}
+                className="w-full min-h-[44px] px-3 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)] flex items-center justify-between gap-2 text-xs font-semibold hover:bg-[var(--color-surface-alt)] transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
+                  <span>{t('layout.header.personaSwitcherAria')}</span>
+                </span>
+                <span className="text-[var(--color-primary)]">
+                  {effectiveAgeGroup?.name ?? t('ageGate.headerUnselectedLabel')}
+                </span>
+              </button>
+
+              {/* Favorites */}
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleOpenFavorites();
+                }}
+                className="w-full min-h-[44px] px-3 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] flex items-center justify-between gap-2 text-xs font-semibold hover:bg-[var(--color-surface-alt)] transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Heart
+                    className={`w-4 h-4 shrink-0 ${favoritesCount > 0 ? 'fill-current text-[var(--color-primary)]' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{t('layout.header.favoritesAriaLabel')}</span>
+                </span>
+                {favoritesCount > 0 && (
+                  <span className="text-xs font-bold tabular-nums-strict text-[var(--color-primary)]">
+                    {formatNumber(favoritesCount)}
+                  </span>
+                )}
+              </button>
+
+              {/* Personalization Toggle */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={personalizationState.effectiveEnabled}
+                aria-label={t('layout.header.personalizeToggleAria')}
+                disabled={!personalizationState.globalEnabled || isTogglingPersonalization}
+                onClick={() => void handleTogglePersonalization()}
+                className={`w-full min-h-[44px] px-3 text-xs font-semibold rounded-[var(--radius-control)] border flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                  !personalizationState.globalEnabled
+                    ? 'bg-[var(--color-surface-alt)] text-[var(--color-muted)] border-[var(--color-border)] opacity-60 cursor-not-allowed'
+                    : personalizationState.effectiveEnabled
+                      ? 'bg-[var(--color-accent)] text-[var(--color-on-accent)] border-transparent'
+                      : 'bg-[var(--color-surface)] text-[var(--color-text)] border-[var(--color-border)]'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {!personalizationState.globalEnabled
+                      ? t('layout.header.personalizeDisabledByAdmin')
+                      : personalizationState.effectiveEnabled
+                        ? t('layout.header.personalizeActive')
+                        : t('layout.header.personalizeInactive')}
+                  </span>
+                </span>
+              </button>
+            </div>
+
+            {/* Account Section */}
+            <div className="pt-3 border-t border-[var(--color-border)] space-y-2">
+              <p className="px-2 text-[11px] font-semibold text-[var(--color-muted)] uppercase tracking-wide">
+                {t('layout.drawer.accountTitle')}
+              </p>
+              {currentUser ? (
+                <div className="flex flex-col gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigateToHash('/account/profile');
+                    }}
+                    startIcon={<User className="w-4 h-4" />}
+                    className="w-full justify-center min-h-[42px]"
+                  >
+                    {currentUser.displayName} — {t('layout.header.profileAction')}
+                  </Button>
+                  {currentUser.passwordHash !== null && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        navigateToHash('/account/change-password');
+                      }}
+                      startIcon={<KeyRound className="w-4 h-4" />}
+                      className="w-full justify-center min-h-[42px]"
+                    >
+                      {t('layout.header.changePasswordAction')}
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      void logout().then(() => navigateToHash('/'));
+                    }}
+                    startIcon={<LogOut className="w-4 h-4" />}
+                    className="w-full justify-center min-h-[42px]"
+                  >
+                    {t('layout.header.logoutAction')}
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigateToHash('/account/login');
+                    }}
+                    className="w-full justify-center min-h-[42px]"
+                  >
+                    {t('layout.header.loginButton')}
+                  </Button>
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      navigateToHash('/account/register');
+                    }}
+                    className="w-full justify-center min-h-[42px]"
+                  >
+                    {t('layout.header.registerButton')}
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        </aside>
+      </div>
 
       {/* Optional Sample Notice Banner */}
       {noticeMessage && (

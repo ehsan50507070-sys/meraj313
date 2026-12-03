@@ -11,7 +11,6 @@ import type { AgeGroup } from '../../core/domain/taxonomy';
 import {
   resolveEffectiveAgeGroup,
   selectAgeGroupAsync,
-  shouldShowAgeGate,
   type SelectAgeGroupResult,
 } from '../../core/services/ageContextService';
 import { resolveThemeKey } from '../../core/services/themeService';
@@ -85,7 +84,7 @@ export function AgeProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const effectiveAgeGroup = useMemo(() => {
+  const resolvedPreference = useMemo(() => {
     void preferenceVersion;
     if (!isAgeReady) {
       return null;
@@ -93,19 +92,35 @@ export function AgeProvider({ children }: { children: ReactNode }) {
     return resolveEffectiveAgeGroup(currentUser, activeAgeGroups, appContainer.agePreferenceStorage);
   }, [currentUser, activeAgeGroups, isAgeReady, preferenceVersion]);
 
+  const effectiveAgeGroup = useMemo(() => {
+    if (resolvedPreference) {
+      return resolvedPreference;
+    }
+    if (!isAgeReady || activeAgeGroups.length === 0) {
+      return null;
+    }
+    // Seamless default to Adult / Editorial persona on first visit without blocking the user
+    return (
+      activeAgeGroups.find((g) => g.key.toLowerCase() === 'adult') ??
+      activeAgeGroups.find((g) => resolveThemeKey(g.themeKey) === 'editorial') ??
+      activeAgeGroups[activeAgeGroups.length - 1] ??
+      null
+    );
+  }, [resolvedPreference, isAgeReady, activeAgeGroups]);
+
   const ageSource: AgeSource = useMemo(() => {
-    if (!effectiveAgeGroup) {
+    if (!resolvedPreference) {
       return 'none';
     }
     if (
       currentUser &&
       currentUser.ageGroupId !== null &&
-      effectiveAgeGroup.id === currentUser.ageGroupId
+      resolvedPreference.id === currentUser.ageGroupId
     ) {
       return 'profile';
     }
     return 'cookie';
-  }, [currentUser, effectiveAgeGroup]);
+  }, [currentUser, resolvedPreference]);
 
   const currentPath = useMemo(() => getNormalizedPath(currentHashRaw), [currentHashRaw]);
 
@@ -128,14 +143,9 @@ export function AgeProvider({ children }: { children: ReactNode }) {
     }
   }, [isAgeReady, isAuthReady, effectiveAgeGroup, currentPath]);
 
-  const isFirstVisitGate = useMemo(() => {
-    if (!isAuthReady || !isAgeReady) {
-      return false;
-    }
-    return shouldShowAgeGate(effectiveAgeGroup, currentHashRaw);
-  }, [isAuthReady, isAgeReady, effectiveAgeGroup, currentHashRaw]);
-
-  const isAgeModalOpen = isFirstVisitGate || isManualSelectorOpen;
+  // Non-blocking persona architecture: never trap visitors behind a mandatory first-visit modal
+  const isFirstVisitGate = false;
+  const isAgeModalOpen = isManualSelectorOpen;
 
   const openAgeSelector = useCallback(() => {
     void refreshAgeGroups();
@@ -143,11 +153,8 @@ export function AgeProvider({ children }: { children: ReactNode }) {
   }, [refreshAgeGroups]);
 
   const closeAgeSelector = useCallback(() => {
-    if (isFirstVisitGate) {
-      return;
-    }
     setIsManualSelectorOpen(false);
-  }, [isFirstVisitGate]);
+  }, []);
 
   const selectAgeGroup = useCallback(
     async (ageGroupId: number): Promise<SelectAgeGroupResult> => {

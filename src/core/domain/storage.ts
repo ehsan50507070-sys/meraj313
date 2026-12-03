@@ -36,6 +36,7 @@ export interface FileSaveRequest {
   contentType: string;
   visibility: FileVisibility;
   uploadedById?: number | null;
+  onProgress?: (percent: number, loadedBytes: number, totalBytes: number) => void;
 }
 
 export interface FileValidationResult {

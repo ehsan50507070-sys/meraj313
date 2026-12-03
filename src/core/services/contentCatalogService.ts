@@ -61,6 +61,8 @@ export interface PublicCatalogQuery {
   page?: number;
   pageSize?: number;
   activeAgeGroup: AgeGroup | null;
+  /** When true, only items matching activeAgeGroup (or universal []) are shown; defaults to false (soft prioritization) */
+  strictAgeOnly?: boolean;
   language?: SupportedLanguage;
 }
 
@@ -328,8 +330,8 @@ export function queryPublicCatalog(
       continue;
     }
     const ageGroupIds = ageGroupsByContent.get(item.id) ?? [];
-    // Rule 2: Active AgeGroup Section 3.2 hard filter (non-bypassable for child)
-    if (!isContentAllowedForAgeGroup(ageGroupIds, query.activeAgeGroup)) {
+    // Rule 2: Opt-in strict age filter (off by default -> soft prioritization keeps all items accessible)
+    if (!isContentAllowedForAgeGroup(ageGroupIds, query.activeAgeGroup, Boolean(query.strictAgeOnly))) {
       continue;
     }
     ageSafePublishedItems.push(item);
@@ -442,6 +444,7 @@ export function queryPublicCatalog(
         id: c.item.id,
       })),
       query.activeAgeGroup,
+      { strictFilter: Boolean(query.strictAgeOnly) },
     );
 
     sortedEntries = prioritized.map((entry) => ({

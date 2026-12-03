@@ -135,6 +135,7 @@ export function CatalogExplorerView({ mode, currentRoute }: CatalogExplorerViewP
             formats: filterState.formats,
             impactLevelIds: filterState.impactLevelIds,
             filterAgeGroupIds: filterState.filterAgeGroupIds,
+            strictAgeOnly: filterState.strictAgeOnly,
             sort: filterState.sort,
             page: filterState.page,
             activeAgeGroup: effectiveAgeGroup,
@@ -237,6 +238,41 @@ export function CatalogExplorerView({ mode, currentRoute }: CatalogExplorerViewP
     navigateWithState({
       ...filterState,
       filterAgeGroupIds: toggleArrayItem(filterState.filterAgeGroupIds, ageGroupId),
+      strictAgeOnly: false,
+      page: 1,
+    });
+  };
+
+  const handleQuickAgeSelect = (ageGroupId: number | null) => {
+    if (ageGroupId === null) {
+      navigateWithState({
+        ...filterState,
+        filterAgeGroupIds: [],
+        strictAgeOnly: false,
+        page: 1,
+      });
+      return;
+    }
+
+    const isAlreadyExclusive =
+      !filterState.strictAgeOnly &&
+      filterState.filterAgeGroupIds.length === 1 &&
+      filterState.filterAgeGroupIds[0] === ageGroupId;
+
+    navigateWithState({
+      ...filterState,
+      filterAgeGroupIds: isAlreadyExclusive ? [] : [ageGroupId],
+      strictAgeOnly: false,
+      page: 1,
+    });
+  };
+
+  const handleToggleStrictAgeOnly = () => {
+    const nextStrict = !filterState.strictAgeOnly;
+    navigateWithState({
+      ...filterState,
+      strictAgeOnly: nextStrict,
+      filterAgeGroupIds: nextStrict ? [] : filterState.filterAgeGroupIds,
       page: 1,
     });
   };
@@ -383,6 +419,15 @@ export function CatalogExplorerView({ mode, currentRoute }: CatalogExplorerViewP
       });
     }
 
+    if (filterState.strictAgeOnly) {
+      chips.push({
+        key: 'strict-age-only',
+        label: t('catalog.quickFilter.onlyMyAgeToggle'),
+        onRemove: () =>
+          navigateWithState({ ...filterState, strictAgeOnly: false, page: 1 }),
+      });
+    }
+
     return chips;
   }, [filterState, taxonomy]);
 
@@ -392,7 +437,8 @@ export function CatalogExplorerView({ mode, currentRoute }: CatalogExplorerViewP
     filterState.tagIds.length +
     filterState.personIds.length +
     filterState.impactLevelIds.length +
-    filterState.filterAgeGroupIds.length;
+    filterState.filterAgeGroupIds.length +
+    (filterState.strictAgeOnly ? 1 : 0);
 
   return (
     <MainLayout currentRoute={currentRoute}>
@@ -440,6 +486,101 @@ export function CatalogExplorerView({ mode, currentRoute }: CatalogExplorerViewP
             </form>
           )}
         </section>
+
+        {/* Quick Age-Group Filter Bar & Smart Prioritization Toggle */}
+        {taxonomy.ageGroups.length > 0 && (
+          <section
+            aria-label={t('catalog.quickFilter.ariaLabel')}
+            className="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-[var(--radius-card)] shadow-[var(--shadow-card)] p-3.5 sm:p-4 space-y-3"
+          >
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              {/* Category Quick Filter Buttons */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-0.5 sm:pb-0 sm:flex-wrap">
+                <button
+                  type="button"
+                  aria-pressed={
+                    !filterState.strictAgeOnly &&
+                    filterState.filterAgeGroupIds.length === 0
+                  }
+                  onClick={() => handleQuickAgeSelect(null)}
+                  className={`min-h-[38px] px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-[var(--radius-control)] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
+                    !filterState.strictAgeOnly &&
+                    filterState.filterAgeGroupIds.length === 0
+                      ? 'bg-[var(--color-primary-button)] text-[var(--color-on-primary)] border-transparent'
+                      : 'bg-[var(--color-surface-alt)] text-[var(--color-text)] border-[var(--color-border)] hover:border-[var(--color-border-strong)]'
+                  }`}
+                >
+                  {t('catalog.quickFilter.all')}
+                </button>
+
+                {taxonomy.ageGroups.map((group) => {
+                  const isSelected =
+                    !filterState.strictAgeOnly &&
+                    filterState.filterAgeGroupIds.length === 1 &&
+                    filterState.filterAgeGroupIds[0] === group.id;
+                  return (
+                    <button
+                      key={group.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => handleQuickAgeSelect(group.id)}
+                      className={`min-h-[38px] px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-[var(--radius-control)] border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
+                        isSelected
+                          ? 'bg-[var(--color-primary-button)] text-[var(--color-on-primary)] border-transparent'
+                          : 'bg-[var(--color-surface-alt)] text-[var(--color-text)] border-[var(--color-border)] hover:border-[var(--color-border-strong)]'
+                      }`}
+                    >
+                      {group.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Accessible Switch Toggle: Only Show Content Matching My Age (OFF by default) */}
+              {effectiveAgeGroup && (
+                <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 md:pt-0 border-t md:border-t-0 border-[var(--color-border)] shrink-0">
+                  <label
+                    htmlFor="catalog-only-my-age-switch"
+                    className="text-xs sm:text-sm font-medium text-[var(--color-text)] cursor-pointer select-none"
+                  >
+                    {t('catalog.quickFilter.onlyMyAgeToggle')}
+                  </label>
+                  <button
+                    id="catalog-only-my-age-switch"
+                    type="button"
+                    role="switch"
+                    aria-checked={filterState.strictAgeOnly}
+                    onClick={handleToggleStrictAgeOnly}
+                    className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
+                      filterState.strictAgeOnly
+                        ? 'bg-[var(--color-primary-button)] border-transparent'
+                        : 'bg-[var(--color-surface-alt)] border-[var(--color-border-strong)]'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-150 ${
+                        filterState.strictAgeOnly
+                          ? '-translate-x-5 rtl:-translate-x-5 ltr:translate-x-5'
+                          : '-translate-x-1 rtl:-translate-x-1 ltr:translate-x-1'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {effectiveAgeGroup &&
+              !filterState.strictAgeOnly &&
+              filterState.filterAgeGroupIds.length === 0 && (
+                <p className="text-xs text-[var(--color-muted)] leading-relaxed">
+                  {t('catalog.quickFilter.smartPriorityHint', {
+                    age: effectiveAgeGroup.name,
+                  })}
+                </p>
+              )}
+          </section>
+        )}
 
         {/* Main Split Layout: Desktop 25% Filter Sidebar (Right in RTL) + 75% Results Grid (Left in RTL) */}
         <div className="flex flex-col lg:flex-row items-start gap-6">
@@ -578,6 +719,11 @@ export function CatalogExplorerView({ mode, currentRoute }: CatalogExplorerViewP
                         summary={entry.item.summary}
                         thumbnailUrl={thumbnailUrls[entry.item.id]}
                         thumbnailAlt={entry.item.title}
+                        recommendedBadge={
+                          entry.priorityGroup === 1 && effectiveAgeGroup
+                            ? t('catalog.recommendedBadge')
+                            : undefined
+                        }
                         onSelect={() =>
                           navigateToHash(`/content/${encodeURIComponent(entry.item.slug)}`)
                         }

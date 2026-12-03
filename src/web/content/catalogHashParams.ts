@@ -10,6 +10,7 @@ export interface CatalogFilterState {
   formats: ContentFormat[];
   impactLevelIds: number[];
   filterAgeGroupIds: number[];
+  strictAgeOnly: boolean;
   sort: CatalogSortOption;
   page: number;
 }
@@ -22,6 +23,7 @@ export const EMPTY_CATALOG_FILTER_STATE: CatalogFilterState = {
   formats: [],
   impactLevelIds: [],
   filterAgeGroupIds: [],
+  strictAgeOnly: false,
   sort: 'latest',
   page: 1,
 };
@@ -103,6 +105,7 @@ export function parseCatalogHashState(rawHash: string): CatalogFilterState {
     formats: parseFormatList(params.get('formats')),
     impactLevelIds: parsePositiveIntList(params.get('impacts')),
     filterAgeGroupIds: parsePositiveIntList(params.get('ages')),
+    strictAgeOnly: params.get('onlyMyAge') === '1',
     sort: parseSortOption(params.get('sort')),
     page: parsePageNumber(params.get('page')),
   };
@@ -135,6 +138,9 @@ export function buildCatalogHash(
   }
   if (state.filterAgeGroupIds.length > 0) {
     params.set('ages', state.filterAgeGroupIds.join(','));
+  }
+  if (state.strictAgeOnly) {
+    params.set('onlyMyAge', '1');
   }
   if (state.sort !== 'latest') {
     params.set('sort', state.sort);

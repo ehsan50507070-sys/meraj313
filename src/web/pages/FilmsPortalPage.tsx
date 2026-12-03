@@ -97,6 +97,12 @@ function FilmShowcaseCard({ entry, thumbnailUrl }: FilmShowcaseCardProps) {
             className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
           />
         )}
+        {entry.priorityGroup === 1 && (
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-[var(--radius-tag)] bg-[var(--color-recommended-bg)] text-[var(--color-recommended-text)] border border-[var(--color-recommended-border)] shadow-sm">
+            <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span>{t('catalog.recommendedBadge')}</span>
+          </span>
+        )}
       </div>
 
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-3 text-right">

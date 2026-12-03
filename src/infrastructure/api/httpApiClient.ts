@@ -57,6 +57,56 @@ export function isAllowedHttpOrHttpsUrl(rawUrl: string): boolean {
   }
 }
 
+export function formatUploadHttpErrorMessage(
+  status: number,
+  payload?: unknown,
+): string {
+  if (payload && typeof payload === 'object') {
+    const rec = payload as Record<string, unknown>;
+    if (typeof rec.error === 'string' && rec.error.trim().length > 0) {
+      return rec.error.trim();
+    }
+    if (typeof rec.message === 'string' && rec.message.trim().length > 0) {
+      return rec.message.trim();
+    }
+  }
+  if (typeof payload === 'string') {
+    const trimmed = payload.trim();
+    if (trimmed.length > 0 && trimmed.length < 300 && !trimmed.startsWith('<')) {
+      try {
+        const parsed = JSON.parse(trimmed) as Record<string, unknown>;
+        if (typeof parsed.error === 'string' && parsed.error.trim().length > 0) {
+          return parsed.error.trim();
+        }
+        if (typeof parsed.message === 'string' && parsed.message.trim().length > 0) {
+          return parsed.message.trim();
+        }
+      } catch {
+        return trimmed;
+      }
+    }
+  }
+  if (status === 413) {
+    return 'حجم فایل بیش از حد مجاز سرور است.';
+  }
+  if (status === 415) {
+    return 'فرمت فایل پشتیبانی نمی‌شود.';
+  }
+  if (status === 401) {
+    return 'نشست کاربری معتبر نیست. لطفاً دوباره وارد شوید.';
+  }
+  if (status === 403) {
+    return 'شما دسترسی لازم برای آپلود این فایل را ندارید.';
+  }
+  if (status === 404) {
+    return 'نشانی آپلود فایل در سرور یافت نشد.';
+  }
+  if (status === 408 || status === 504) {
+    return 'زمان آپلود فایل به پایان رسید. لطفاً اتصال اینترنت را بررسی و دوباره تلاش کنید.';
+  }
+  return `آپلود فایل روی فضای ابری با خطا مواجه شد (کد ${status}).`;
+}
+
 function extractErrorMessage(payload: unknown, fallbackStatus: number): string {
   if (payload && typeof payload === 'object') {
     const rec = payload as Record<string, unknown>;
@@ -83,6 +133,12 @@ function extractErrorMessage(payload: unknown, fallbackStatus: number): string {
   if (typeof payload === 'string' && payload.trim().length > 0 && payload.trim().length < 300) {
     return payload.trim();
   }
+  if (fallbackStatus === 413) {
+    return 'حجم فایل بیش از حد مجاز سرور است.';
+  }
+  if (fallbackStatus === 415) {
+    return 'فرمت فایل پشتیبانی نمی‌شود.';
+  }
   if (fallbackStatus === 401) {
     return 'نشست کاربری معتبر نیست. لطفاً دوباره وارد شوید.';
   }
@@ -100,11 +156,13 @@ export class HttpApiClient {
   public readonly sessionTokenStore: ISessionTokenStore;
   private readonly logger?: ILogger;
   private readonly fetchFn: FetchLike;
+  private readonly hasCustomFetch: boolean;
 
   constructor(options: HttpApiClientOptions) {
     this.baseUrl = options.baseUrl.trim().replace(/\/+$/, '');
     this.sessionTokenStore = options.sessionTokenStore;
     this.logger = options.logger;
+    this.hasCustomFetch = Boolean(options.fetchFn);
     this.fetchFn =
       options.fetchFn ??
       ((input, init) => {
@@ -300,12 +358,16 @@ export class HttpApiClient {
   /**
    * Uploads raw bytes directly to a backend-issued S3 presigned URL via HTTP PUT.
    * Deliberately omits the API Authorization header to avoid leaking JWT tokens to S3.
+   * Uses XMLHttpRequest in browser sessions to emit real-time upload progress (0..100%).
    */
   public async uploadToPresignedUrl(
     uploadUrl: string,
     bytes: Uint8Array,
     mimeType: string,
-    options?: { silentToast?: boolean },
+    options?: {
+      silentToast?: boolean;
+      onProgress?: (percent: number, loadedBytes: number, totalBytes: number) => void;
+    },
   ): Promise<void> {
     if (!isAllowedHttpOrHttpsUrl(uploadUrl)) {
       const msg = 'آدرس آپلود ابری نامعتبر است.';
@@ -317,13 +379,71 @@ export class HttpApiClient {
 
     const bodyCopy = new Uint8Array(bytes.byteLength);
     bodyCopy.set(bytes);
+    const totalBytes = bodyCopy.byteLength;
+    const effectiveMime = mimeType || 'application/octet-stream';
+
+    // Use XHR in live browser runtimes (when no custom mock fetchFn was injected) for real progress events
+    if (!this.hasCustomFetch && typeof XMLHttpRequest !== 'undefined') {
+      await new Promise<void>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', uploadUrl, true);
+        xhr.setRequestHeader('Content-Type', effectiveMime);
+
+        if (xhr.upload && typeof options?.onProgress === 'function') {
+          xhr.upload.onprogress = (evt) => {
+            const total = evt.lengthComputable && evt.total > 0 ? evt.total : totalBytes;
+            const loaded = Math.min(evt.loaded, total);
+            const pct = total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
+            options.onProgress?.(pct, loaded, total);
+          };
+        }
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            options?.onProgress?.(100, totalBytes, totalBytes);
+            resolve();
+            return;
+          }
+          const msg = formatUploadHttpErrorMessage(xhr.status, xhr.responseText);
+          this.logger?.error('S3_PRESIGNED_UPLOAD_HTTP_ERROR', {
+            status: xhr.status,
+            message: msg,
+          });
+          if (!options?.silentToast) {
+            emitApiToast({ variant: 'error', message: msg });
+          }
+          reject(new ApiHttpError(xhr.status, msg, xhr.responseText));
+        };
+
+        xhr.onerror = () => {
+          const msg = 'آپلود فایل روی فضای ابری ناموفق بود. لطفاً اتصال اینترنت را بررسی و دوباره تلاش کنید.';
+          this.logger?.error('S3_PRESIGNED_UPLOAD_NETWORK_ERROR', {
+            error: 'XHR_NETWORK_ERROR',
+          });
+          if (!options?.silentToast) {
+            emitApiToast({ variant: 'error', message: msg });
+          }
+          reject(new ApiHttpError(0, msg));
+        };
+
+        xhr.onabort = () => {
+          const msg = 'فرآیند آپلود فایل متوقف شد.';
+          reject(new ApiHttpError(0, msg));
+        };
+
+        xhr.send(new Blob([bodyCopy], { type: effectiveMime }));
+      });
+      return;
+    }
+
+    options?.onProgress?.(0, 0, totalBytes);
 
     let response: Response;
     try {
       response = await this.fetchFn(uploadUrl, {
         method: 'PUT',
         headers: {
-          'Content-Type': mimeType || 'application/octet-stream',
+          'Content-Type': effectiveMime,
         },
         body: bodyCopy,
       });
@@ -339,15 +459,24 @@ export class HttpApiClient {
     }
 
     if (!response.ok) {
-      const msg = `آپلود فایل روی فضای ابری با خطا مواجه شد (کد ${response.status}).`;
+      let responsePayload: unknown = null;
+      try {
+        responsePayload = await response.text();
+      } catch {
+        responsePayload = null;
+      }
+      const msg = formatUploadHttpErrorMessage(response.status, responsePayload);
       this.logger?.error('S3_PRESIGNED_UPLOAD_HTTP_ERROR', {
         status: response.status,
+        message: msg,
       });
       if (!options?.silentToast) {
         emitApiToast({ variant: 'error', message: msg });
       }
-      throw new ApiHttpError(response.status, msg);
+      throw new ApiHttpError(response.status, msg, responsePayload);
     }
+
+    options?.onProgress?.(100, totalBytes, totalBytes);
   }
 
   /**

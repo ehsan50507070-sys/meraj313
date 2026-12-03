@@ -159,4 +159,38 @@ export const enResources: Partial<Record<ResourceKey, string>> = {
   'health.card.i18n.downloadJsonButton': 'Download Report (.json)',
   'health.card.i18n.tableKeyHeader': 'Resource Key',
   'health.card.i18n.tableFaHeader': 'Persian Reference',
+
+  // Responsive Header, Mobile Drawer, Upload Experience & Smart Persona Prioritization
+  'layout.header.loginButton': 'Login',
+  'layout.header.registerButton': 'Register',
+  'layout.header.personaSwitcherAria': 'Switch visual theme and age persona',
+  'layout.header.personaSwitcherShort': '{age}',
+  'layout.drawer.title': 'Meraj Andisheh Menu',
+  'layout.drawer.closeAria': 'Close menu',
+  'layout.drawer.navigationTitle': 'Navigation',
+  'layout.drawer.preferencesTitle': 'Display & Preferences',
+  'layout.drawer.accountTitle': 'Account',
+
+  'upload.selectedFileLabel': 'Selected File',
+  'upload.uploadingStatus': 'Uploading... {percent}%',
+  'upload.completedStatus': 'Upload completed',
+  'upload.supportedFormatsHint':
+    'Supports MP4, WebM, MOV, MKV, AVI videos plus audio, images, and documents up to 500MB',
+  'upload.maxLimitBadge': 'Up to 500MB',
+  'upload.startUploadAction': 'Upload Selected File',
+  'upload.changeFileAction': 'Change File',
+  'upload.clearSelectionAction': 'Clear',
+
+  'catalog.recommendedBadge': 'Featured for You',
+  'catalog.quickFilter.ariaLabel': 'Quick Age Filter',
+  'catalog.quickFilter.all': 'All',
+  'catalog.quickFilter.onlyMyAgeToggle': 'Only show content matching my age',
+  'catalog.quickFilter.smartPriorityHint':
+    'Content matching "{age}" is prioritized first with a Featured badge while keeping the full archive accessible.',
+  'ageGate.smartSubtitle':
+    'Choose a persona to adapt the visual theme and prioritize matching items at the top of your feed while keeping the entire library accessible.',
+  'ageGate.dismissAction': 'Continue with current theme',
+  'ageGate.themeDesc.playful': 'Vibrant friendly colors & soft cards with Child priority',
+  'ageGate.themeDesc.modern': 'Crisp modern high-contrast look with Teen priority',
+  'ageGate.themeDesc.editorial': 'Refined editorial reading studio with Adult priority',
 };

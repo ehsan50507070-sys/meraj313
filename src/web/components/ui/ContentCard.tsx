@@ -1,4 +1,4 @@
-import { BookOpen, Clock } from 'lucide-react';
+import { BookOpen, Clock, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { formatNumber } from '../../resources/formatters';
 import { t } from '../../resources/i18n';
@@ -11,6 +11,7 @@ export interface ContentCardProps {
   summary?: string;
   thumbnailUrl?: string;
   thumbnailAlt?: string;
+  recommendedBadge?: string;
   onSelect?: () => void;
 }
 
@@ -22,6 +23,7 @@ export function ContentCard({
   summary,
   thumbnailUrl,
   thumbnailAlt,
+  recommendedBadge,
   onSelect,
 }: ContentCardProps) {
   const [imageError, setImageError] = useState(false);
@@ -47,6 +49,12 @@ export function ContentCard({
             onError={() => setImageError(true)}
             className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
           />
+        )}
+        {recommendedBadge && (
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-[var(--radius-tag)] bg-[var(--color-recommended-bg)] text-[var(--color-recommended-text)] border border-[var(--color-recommended-border)] shadow-sm">
+            <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span>{recommendedBadge}</span>
+          </span>
         )}
       </div>
 

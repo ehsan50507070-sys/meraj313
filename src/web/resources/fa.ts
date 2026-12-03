@@ -4028,6 +4028,40 @@ export const faResources = {
     'صفحه خانه، پورتال بازی‌ها، خلاصه آمار مدیریت و اعتبار سیاست CSP',
   'tests.stage32.homeGamesAnalyticsCsp.desc':
     'مسیرهای GET /home، GET /games، POST /games/:id/score، GET /admin/analytics/summary و سازگاری CSP لیارا بررسی می‌شود.',
+
+  // Responsive Header, Mobile Drawer, Upload Experience & Smart Persona Prioritization
+  'layout.header.loginButton': 'ورود',
+  'layout.header.registerButton': 'ثبت‌نام',
+  'layout.header.personaSwitcherAria': 'تغییر حالت نمایش و رده سنی',
+  'layout.header.personaSwitcherShort': '{age}',
+  'layout.drawer.title': 'منوی معراج اندیشه',
+  'layout.drawer.closeAria': 'بستن منو',
+  'layout.drawer.navigationTitle': 'بخش‌های سامانه',
+  'layout.drawer.preferencesTitle': 'تنظیمات نمایش و دسترسی',
+  'layout.drawer.accountTitle': 'حساب کاربری',
+
+  'upload.selectedFileLabel': 'فایل انتخاب‌شده',
+  'upload.uploadingStatus': 'در حال بارگذاری... {percent}٪',
+  'upload.completedStatus': 'بارگذاری با موفقیت تکمیل شد',
+  'upload.supportedFormatsHint':
+    'پشتیبانی از ویدیوهای MP4، WebM، MOV، MKV، AVI و فایل‌های صوتی، تصویری و اسناد تا ۵۰۰ مگابایت',
+  'upload.maxLimitBadge': 'حداکثر ۵۰۰ مگابایت',
+  'upload.startUploadAction': 'آپلود فایل انتخاب‌شده',
+  'upload.changeFileAction': 'تغییر فایل',
+  'upload.clearSelectionAction': 'حذف انتخاب',
+
+  'catalog.recommendedBadge': 'پیشنهاد ویژه',
+  'catalog.quickFilter.ariaLabel': 'فیلتر سریع رده سنی',
+  'catalog.quickFilter.all': 'همه',
+  'catalog.quickFilter.onlyMyAgeToggle': 'فقط نمایش محتوای متناسب با سن من',
+  'catalog.quickFilter.smartPriorityHint':
+    'محتوای متناسب با «{age}» در ابتدا با برچسب پیشنهاد ویژه نمایش داده می‌شود و سایر محتواها نیز در دسترس هستند.',
+  'ageGate.smartSubtitle':
+    'انتخاب رده سنی، تم گرافیکی سامانه را متناسب با سن شما تنظیم کرده و محتوای هم‌سن را در بالای فهرست اولویت‌بندی می‌کند؛ همه محتواهای آرشیو همچنان در دسترس هستند.',
+  'ageGate.dismissAction': 'ادامه با حالت فعلی',
+  'ageGate.themeDesc.playful': 'رنگ‌های شاداب و کارت‌های نرم با اولویت محتوای کودک',
+  'ageGate.themeDesc.modern': 'ظاهر مدرن و پرانرژی با اولویت محتوای نوجوان',
+  'ageGate.themeDesc.editorial': 'استودیوی خوانش آرام و رسمی با اولویت محتوای بزرگسال',
 } as const;
 
 export type ResourceKey = keyof typeof faResources;

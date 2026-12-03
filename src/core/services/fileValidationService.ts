@@ -6,7 +6,8 @@ import type {
 } from '../domain/storage';
 
 export const DEFAULT_MAX_VIDEO_MB = 500;
-export const DEFAULT_MAX_OTHER_MB = 100;
+export const DEFAULT_MAX_OTHER_MB = 500;
+export const MAX_UPLOAD_BYTES = DEFAULT_MAX_VIDEO_MB * 1024 * 1024;
 const BYTES_PER_MB = 1024 * 1024;
 
 interface ExtensionSpec {
@@ -17,6 +18,9 @@ interface ExtensionSpec {
 const ALLOWED_EXTENSION_SPECS: Readonly<Record<string, ExtensionSpec>> = {
   mp4: { category: 'video', mimeType: 'video/mp4' },
   webm: { category: 'video', mimeType: 'video/webm' },
+  mov: { category: 'video', mimeType: 'video/quicktime' },
+  mkv: { category: 'video', mimeType: 'video/x-matroska' },
+  avi: { category: 'video', mimeType: 'video/x-msvideo' },
   mp3: { category: 'audio', mimeType: 'audio/mpeg' },
   m4a: { category: 'audio', mimeType: 'audio/mp4' },
   ogg: { category: 'audio', mimeType: 'audio/ogg' },
@@ -43,6 +47,40 @@ const ALLOWED_EXTENSION_SPECS: Readonly<Record<string, ExtensionSpec>> = {
 };
 
 export const ALLOWED_FILE_EXTENSIONS: readonly string[] = Object.keys(ALLOWED_EXTENSION_SPECS);
+
+export const MEDIA_UPLOAD_ACCEPT_ATTR = [
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/x-matroska',
+  'video/x-msvideo',
+  '.mp4',
+  '.webm',
+  '.mov',
+  '.mkv',
+  '.avi',
+  'audio/mpeg',
+  'audio/mp4',
+  'audio/ogg',
+  '.mp3',
+  '.m4a',
+  '.ogg',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  '.png',
+  '.jpg',
+  '.jpeg',
+  '.webp',
+  'application/pdf',
+  '.pdf',
+  '.doc',
+  '.docx',
+  '.xlsx',
+  '.ppt',
+  '.pptx',
+  '.zip',
+].join(',');
 
 export const FORBIDDEN_FILE_EXTENSIONS: readonly string[] = [
   'exe',
@@ -164,10 +202,29 @@ export function matchesExtensionMagicBytes(extension: string, bytes: Uint8Array)
       );
     case 'mp4':
     case 'm4a':
-      // ....ftyp
-      return bytes.length >= 8 && startsWithBytes(bytes, [0x66, 0x74, 0x79, 0x70], 4);
+    case 'mov':
+      // ISO Base Media / QuickTime container atoms at offset 4: ftyp, moov, mdat, wide, free, skip, pnot
+      return (
+        bytes.length >= 8 &&
+        (startsWithBytes(bytes, [0x66, 0x74, 0x79, 0x70], 4) || // ftyp
+          startsWithBytes(bytes, [0x6d, 0x6f, 0x6f, 0x76], 4) || // moov
+          startsWithBytes(bytes, [0x6d, 0x64, 0x61, 0x74], 4) || // mdat
+          startsWithBytes(bytes, [0x77, 0x69, 0x64, 0x65], 4) || // wide
+          startsWithBytes(bytes, [0x66, 0x72, 0x65, 0x65], 4) || // free
+          startsWithBytes(bytes, [0x73, 0x6b, 0x69, 0x70], 4) || // skip
+          startsWithBytes(bytes, [0x70, 0x6e, 0x6f, 0x74], 4)) // pnot
+      );
     case 'webm':
+    case 'mkv':
+      // EBML container header (Matroska / WebM)
       return startsWithBytes(bytes, [0x1a, 0x45, 0xdf, 0xa3]);
+    case 'avi':
+      // RIFF....AVI 
+      return (
+        bytes.length >= 12 &&
+        startsWithBytes(bytes, [0x52, 0x49, 0x46, 0x46], 0) &&
+        startsWithBytes(bytes, [0x41, 0x56, 0x49, 0x20], 8)
+      );
     case 'mp3':
       return (
         startsWithBytes(bytes, [0x49, 0x44, 0x33]) || // ID3

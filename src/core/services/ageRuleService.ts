@@ -41,16 +41,16 @@ function compareNewestFirst<T>(a: AgeFilterableItem<T>, b: AgeFilterableItem<T>)
 }
 
 /**
- * Hard filter for 'child' age group (Section 3.2):
- * Allowed iff content has no specific ageGroupIds ([] = all ages)
- * OR explicitly includes the child ageGroup id.
- * Other age groups never hide content.
+ * Checks whether content matches the active age group when strict age-only filtering is enabled.
+ * By default (strictFilter = false), all personas (including child) can browse the entire archive
+ * while matching content is prioritized at the top (priorityGroup = 1).
  */
 export function isContentAllowedForAgeGroup(
   contentAgeGroupIds: readonly number[],
   activeAgeGroup: AgeGroup | null,
+  strictFilter: boolean = false,
 ): boolean {
-  if (!activeAgeGroup || activeAgeGroup.key !== 'child') {
+  if (!strictFilter || !activeAgeGroup) {
     return true;
   }
 
@@ -59,13 +59,21 @@ export function isContentAllowedForAgeGroup(
   );
 }
 
+export interface AgeRuleOptions {
+  /** When true, restricts results strictly to items matching activeAgeGroup (or universal []) */
+  strictFilter?: boolean;
+}
+
 /**
- * Full Section 3.2 filtering & prioritization returning items along with
- * their computed priority group (1 = explicit target, 2 = all ages [], 3 = others).
+ * Smart 3-tier prioritization returning items along with their computed priority group:
+ * 1 = explicitly matches activeAgeGroup (highlighted as "پیشنهاد ویژه"),
+ * 2 = universal / all ages ([]),
+ * 3 = other age groups (still accessible seamlessly unless strictFilter is enabled).
  */
 export function applyAgeGroupRulesWithMeta<T>(
   entries: readonly AgeFilterableItem<T>[],
   activeAgeGroup: AgeGroup | null,
+  options?: AgeRuleOptions,
 ): AgePrioritizedEntry<T>[] {
   if (!activeAgeGroup) {
     return [...entries]
@@ -79,45 +87,8 @@ export function applyAgeGroupRulesWithMeta<T>(
       }));
   }
 
-  // Hard filter for 'child'
-  if (activeAgeGroup.key === 'child') {
-    const allowed = entries.filter((entry) =>
-      isContentAllowedForAgeGroup(entry.ageGroupIds, activeAgeGroup),
-    );
+  const strictFilter = Boolean(options?.strictFilter);
 
-    const group1: AgeFilterableItem<T>[] = [];
-    const group2: AgeFilterableItem<T>[] = [];
-
-    for (const entry of allowed) {
-      if (entry.ageGroupIds.includes(activeAgeGroup.id)) {
-        group1.push(entry);
-      } else {
-        group2.push(entry);
-      }
-    }
-
-    group1.sort(compareNewestFirst);
-    group2.sort(compareNewestFirst);
-
-    return [
-      ...group1.map((entry) => ({
-        item: entry.item,
-        ageGroupIds: [...entry.ageGroupIds],
-        priorityGroup: 1 as const,
-        isExplicitTarget: true,
-        isUniversal: false,
-      })),
-      ...group2.map((entry) => ({
-        item: entry.item,
-        ageGroupIds: [...entry.ageGroupIds],
-        priorityGroup: 2 as const,
-        isExplicitTarget: false,
-        isUniversal: true,
-      })),
-    ];
-  }
-
-  // Soft 3-tier prioritization for teen / youth / adult
   const group1Explicit: AgeFilterableItem<T>[] = [];
   const group2Universal: AgeFilterableItem<T>[] = [];
   const group3Other: AgeFilterableItem<T>[] = [];
@@ -127,7 +98,7 @@ export function applyAgeGroupRulesWithMeta<T>(
       group1Explicit.push(entry);
     } else if (entry.ageGroupIds.length === 0) {
       group2Universal.push(entry);
-    } else {
+    } else if (!strictFilter) {
       group3Other.push(entry);
     }
   }
@@ -164,6 +135,7 @@ export function applyAgeGroupRulesWithMeta<T>(
 export function applyAgeGroupRules<T>(
   entries: readonly AgeFilterableItem<T>[],
   activeAgeGroup: AgeGroup | null,
+  options?: AgeRuleOptions,
 ): T[] {
-  return applyAgeGroupRulesWithMeta(entries, activeAgeGroup).map((res) => res.item);
+  return applyAgeGroupRulesWithMeta(entries, activeAgeGroup, options).map((res) => res.item);
 }

@@ -20,6 +20,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   useCallback,
@@ -65,6 +66,7 @@ import {
 } from '../../../core/services/contentManagementService';
 import type { SupportedLanguage } from '../../../core/domain/i18n';
 import { validateExternalUrl } from '../../../core/services/externalLinkService';
+import { MEDIA_UPLOAD_ACCEPT_ATTR } from '../../../core/services/fileValidationService';
 import { isSafeAnchorHref } from '../../../core/services/htmlSanitizer';
 import { normalizeSupportedLanguage } from '../../../core/services/localizationService';
 import { generateSlug } from '../../../core/services/slugService';
@@ -199,7 +201,14 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [isArchiving, setIsArchiving] = useState<boolean>(false);
   const [isUploadingThumb, setIsUploadingThumb] = useState<boolean>(false);
+  const [thumbUploadProgress, setThumbUploadProgress] = useState<number | null>(null);
+  const [selectedThumbMeta, setSelectedThumbMeta] = useState<{
+    name: string;
+    sizeBytes: number;
+  } | null>(null);
   const [isUploadingFile, setIsUploadingFile] = useState<boolean>(false);
+  const [selectedLocalFile, setSelectedLocalFile] = useState<File | null>(null);
+  const [fileUploadProgress, setFileUploadProgress] = useState<number | null>(null);
 
   // Loaded entity state
   const [editingId, setEditingId] = useState<number | undefined>(contentId);
@@ -628,6 +637,8 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
     event.target.value = '';
     if (!file) return;
 
+    setSelectedThumbMeta({ name: file.name, sizeBytes: file.size });
+    setThumbUploadProgress(0);
     setIsUploadingThumb(true);
     setFeedback(null);
     try {
@@ -635,16 +646,18 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
       const res = await appContainer.contentManagementService.uploadThumbnailAsync(currentUser, {
         originalFileName: file.name,
         bytes: new Uint8Array(buffer),
+        onProgress: (pct) => setThumbUploadProgress(pct),
       });
       if (!res.ok || !res.data) {
         setFeedback({
           variant: 'error',
-          message: res.messageKey
-            ? t(res.messageKey as ResourceKey)
-            : t('storage.error.generic'),
+          message:
+            res.errorMessage ||
+            (res.messageKey ? t(res.messageKey as ResourceKey) : t('storage.error.generic')),
         });
         return;
       }
+      setThumbUploadProgress(100);
       setThumbnailKey(res.data.storageKey);
       await loadThumbnailPreview(res.data.storageKey);
     } finally {
@@ -694,12 +707,21 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
     setLinkModalOpen(false);
   };
 
-  const handlePickLocalContentFile = async (event: ChangeEvent<HTMLInputElement>) => {
+  const handleSelectLocalContentFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
+    setSelectedLocalFile(file);
+    setFileUploadProgress(null);
+    setFeedback(null);
+  };
+
+  const handleStartLocalContentUpload = async () => {
+    if (!selectedLocalFile || isUploadingFile) return;
+    const file = selectedLocalFile;
 
     setIsUploadingFile(true);
+    setFileUploadProgress(0);
     setFeedback(null);
     try {
       const buffer = await file.arrayBuffer();
@@ -708,19 +730,21 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
         {
           originalFileName: file.name,
           bytes: new Uint8Array(buffer),
+          onProgress: (pct) => setFileUploadProgress(pct),
         },
       );
       if (!res.ok || !res.data) {
         setFeedback({
           variant: 'error',
-          message: res.messageKey
-            ? t(res.messageKey as ResourceKey)
-            : t('storage.error.generic'),
+          message:
+            res.errorMessage ||
+            (res.messageKey ? t(res.messageKey as ResourceKey) : t('storage.error.generic')),
         });
         return;
       }
 
       const meta = res.data;
+      setFileUploadProgress(100);
       setFiles((prev) => [
         ...prev,
         {
@@ -735,6 +759,11 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
           sortOrder: prev.length + 1,
         },
       ]);
+      setSelectedLocalFile(null);
+      setFeedback({
+        variant: 'success',
+        message: `${t('upload.completedStatus')}: ${meta.originalFileName}`,
+      });
     } finally {
       setIsUploadingFile(false);
     }
@@ -1723,6 +1752,33 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
                     </div>
                   </div>
 
+                  {selectedThumbMeta && isUploadingThumb && (
+                    <div className="p-3 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span
+                          className="font-semibold text-[var(--color-text)] truncate max-w-[70%]"
+                          dir="ltr"
+                        >
+                          {selectedThumbMeta.name}
+                        </span>
+                        <span className="text-[var(--color-muted)] tabular-nums-strict">
+                          {formatFileSize(selectedThumbMeta.sizeBytes)}
+                        </span>
+                      </div>
+                      <div className="w-full h-2 rounded-full bg-[var(--color-surface-alt)] overflow-hidden">
+                        <div
+                          className="h-full bg-[var(--color-primary)] transition-[width] duration-150"
+                          style={{ width: `${thumbUploadProgress ?? 0}%` }}
+                        />
+                      </div>
+                      <p className="text-xs font-medium text-[var(--color-primary)] tabular-nums-strict">
+                        {t('upload.uploadingStatus', {
+                          percent: toPersianDigits(thumbUploadProgress ?? 0),
+                        })}
+                      </p>
+                    </div>
+                  )}
+
                   {thumbnailPreviewUrl ? (
                     <div className="w-48 aspect-video rounded-[var(--radius-control)] overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface)]">
                       <img
@@ -1877,14 +1933,17 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                  {/* Method A: Private Local Upload */}
+                  {/* Method A: Private Local / Cloud S3 Upload */}
                   <div className="p-4 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-alt)] space-y-3">
-                    <h2 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2">
-                      <FileUp className="w-4 h-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
-                      <span>{t('admin.content.files.localTitle')}</span>
-                    </h2>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="text-sm font-bold text-[var(--color-text)] flex items-center gap-2">
+                        <FileUp className="w-4 h-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
+                        <span>{t('admin.content.files.localTitle')}</span>
+                      </h2>
+                      <Tag label={t('upload.maxLimitBadge')} variant="neutral" />
+                    </div>
                     <p className="text-xs text-[var(--color-muted)] leading-relaxed">
-                      {t('admin.content.files.localHint')}
+                      {t('upload.supportedFormatsHint')}
                     </p>
 
                     <label className="inline-flex items-center gap-2 text-xs sm:text-sm text-[var(--color-text)] cursor-pointer select-none">
@@ -1897,23 +1956,105 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
                       <span>{t('admin.content.files.downloadableLabel')}</span>
                     </label>
 
-                    <div>
-                      <input
-                        ref={localFileInputRef}
-                        type="file"
-                        onChange={(e) => void handlePickLocalContentFile(e)}
-                        className="hidden"
-                      />
-                      <Button
-                        variant="secondary"
-                        disabled={isUploadingFile}
-                        onClick={() => localFileInputRef.current?.click()}
-                        startIcon={<Upload className="w-4 h-4" />}
-                      >
-                        {isUploadingFile
-                          ? t('admin.content.files.uploading')
-                          : t('admin.content.files.pickFileButton')}
-                      </Button>
+                    <input
+                      ref={localFileInputRef}
+                      type="file"
+                      accept={MEDIA_UPLOAD_ACCEPT_ATTR}
+                      onChange={handleSelectLocalContentFile}
+                      className="hidden"
+                    />
+
+                    {/* Selected File Preview Badge (shown before and during upload) */}
+                    {selectedLocalFile && (
+                      <div className="p-3.5 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0 space-y-1">
+                            <p className="text-xs font-semibold text-[var(--color-muted)]">
+                              {t('upload.selectedFileLabel')}
+                            </p>
+                            <p
+                              dir="ltr"
+                              className="text-xs sm:text-sm font-semibold text-[var(--color-text)] break-all text-left"
+                            >
+                              {selectedLocalFile.name}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Tag
+                              label={formatFileSize(selectedLocalFile.size)}
+                              variant="primary"
+                            />
+                            {!isUploadingFile && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedLocalFile(null);
+                                  setFileUploadProgress(null);
+                                }}
+                                aria-label={t('upload.clearSelectionAction')}
+                                className="p-1.5 rounded-[var(--radius-control)] text-[var(--color-muted)] hover:text-[var(--color-error-text)] hover:bg-[var(--color-surface-alt)] transition-colors cursor-pointer"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {isUploadingFile && (
+                          <div className="space-y-1.5" role="status" aria-live="polite">
+                            <div className="w-full h-2.5 rounded-full bg-[var(--color-surface-alt)] overflow-hidden">
+                              <div
+                                className="h-full bg-[var(--color-primary)] transition-[width] duration-150"
+                                style={{ width: `${fileUploadProgress ?? 0}%` }}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between text-xs font-medium text-[var(--color-primary)] tabular-nums-strict">
+                              <span>
+                                {t('upload.uploadingStatus', {
+                                  percent: toPersianDigits(fileUploadProgress ?? 0),
+                                })}
+                              </span>
+                              <span>{toPersianDigits(fileUploadProgress ?? 0)}٪</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {selectedLocalFile ? (
+                        <>
+                          <Button
+                            variant="primary"
+                            disabled={isUploadingFile}
+                            onClick={() => void handleStartLocalContentUpload()}
+                            startIcon={<Upload className="w-4 h-4" />}
+                          >
+                            {isUploadingFile
+                              ? t('upload.uploadingStatus', {
+                                  percent: toPersianDigits(fileUploadProgress ?? 0),
+                                })
+                              : t('upload.startUploadAction')}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={isUploadingFile}
+                            onClick={() => localFileInputRef.current?.click()}
+                          >
+                            {t('upload.changeFileAction')}
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          variant="secondary"
+                          disabled={isUploadingFile}
+                          onClick={() => localFileInputRef.current?.click()}
+                          startIcon={<Upload className="w-4 h-4" />}
+                        >
+                          {t('admin.content.files.pickFileButton')}
+                        </Button>
+                      )}
                     </div>
                   </div>
 

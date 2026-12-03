@@ -149,7 +149,7 @@ export class ApiHomePageServiceAdapter extends HomePageService {
 
     const mapCardList = (rawArr: unknown): CatalogContentCardItem[] => {
       if (!Array.isArray(rawArr)) return [];
-      return rawArr.map((entry) => {
+      const mappedCards = rawArr.map((entry) => {
         const mapped = mapContentRecordFromApi(entry, allAgeGroups);
         this.contentCache.put(mapped);
         return {
@@ -166,6 +166,9 @@ export class ApiHomePageServiceAdapter extends HomePageService {
           priorityGroup: computePriorityGroup(mapped.ageGroupIds, activeAgeGroup),
         };
       });
+      return activeAgeGroup
+        ? [...mappedCards].sort((a, b) => a.priorityGroup - b.priorityGroup)
+        : mappedCards;
     };
 
     const personalizedItems = mapCardList(rec.personalized);

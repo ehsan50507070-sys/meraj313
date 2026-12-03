@@ -44,7 +44,13 @@ function BookShowcaseCard({ entry, thumbnailUrl }: BookShowcaseCardProps) {
       onClick={() => navigateToHash(`/books/${encodeURIComponent(entry.item.slug)}`)}
       className="group w-full h-full text-right bg-[var(--color-surface)] border border-[var(--color-border)] hover:border-[var(--color-border-strong)] rounded-[var(--radius-card)] shadow-[var(--shadow-card)] overflow-hidden flex flex-col transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
     >
-      <div className="p-4 sm:p-5 pb-0 flex justify-center bg-[var(--color-surface-alt)] border-b border-[var(--color-border)]">
+      <div className="relative p-4 sm:p-5 pb-0 flex justify-center bg-[var(--color-surface-alt)] border-b border-[var(--color-border)]">
+        {entry.priorityGroup === 1 && (
+          <span className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-[var(--radius-tag)] bg-[var(--color-recommended-bg)] text-[var(--color-recommended-text)] border border-[var(--color-recommended-border)] shadow-sm">
+            <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <span>{t('catalog.recommendedBadge')}</span>
+          </span>
+        )}
         <div className="w-36 sm:w-40 aspect-[2/3] rounded-t-[var(--radius-control)] border border-b-0 border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden shadow-sm">
           {showFallback ? (
             <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 p-3 text-center text-[var(--color-muted)] bg-[var(--color-surface)]">

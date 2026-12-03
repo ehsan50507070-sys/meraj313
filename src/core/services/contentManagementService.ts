@@ -64,6 +64,7 @@ export interface ContentServiceResult<T = void> {
   data?: T;
   errorCode?: ContentManagementErrorCode;
   messageKey?: string;
+  errorMessage?: string;
   validationErrors?: PublishValidationError[];
 }
 
@@ -462,6 +463,7 @@ export class ContentManagementService {
               ? 'FORBIDDEN'
               : 'FILE_UPLOAD_FAILED',
         messageKey: res.messageKey ?? 'storage.error.generic',
+        errorMessage: res.errorMessage,
       };
     }
 
@@ -499,6 +501,7 @@ export class ContentManagementService {
               ? 'FORBIDDEN'
               : 'FILE_UPLOAD_FAILED',
         messageKey: res.messageKey ?? 'storage.error.generic',
+        errorMessage: res.errorMessage,
       };
     }
 
