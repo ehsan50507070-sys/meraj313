@@ -12,6 +12,7 @@ export interface ContentCardProps {
   thumbnailUrl?: string;
   thumbnailAlt?: string;
   recommendedBadge?: string;
+  sourceLabel?: string | null;
   onSelect?: () => void;
 }
 
@@ -24,6 +25,7 @@ export function ContentCard({
   thumbnailUrl,
   thumbnailAlt,
   recommendedBadge,
+  sourceLabel,
   onSelect,
 }: ContentCardProps) {
   const [imageError, setImageError] = useState(false);
@@ -73,6 +75,13 @@ export function ContentCard({
           {summary && (
             <p className="text-xs sm:text-sm text-[var(--color-muted)] leading-relaxed line-clamp-2">
               {summary}
+            </p>
+          )}
+
+          {sourceLabel && sourceLabel.trim().length > 0 && (
+            <p className="text-xs text-[var(--color-muted)] truncate">
+              <span className="font-semibold">{t('catalog.sourceLabel')}:</span>{' '}
+              <span>{sourceLabel}</span>
             </p>
           )}
         </div>

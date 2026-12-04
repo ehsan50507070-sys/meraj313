@@ -101,8 +101,8 @@ export function HeroSlider({ slides, ageGroups }: HeroSliderProps) {
       onBlur={() => setIsPaused(false)}
       className="relative overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-card)]"
     >
-      <div className="relative min-h-[240px] sm:min-h-[300px] lg:min-h-[340px] flex flex-col justify-between p-5 sm:p-8 lg:p-10">
-        {/* Background Layer:Uploaded Public Image or Subtle Theme Surface Accent */}
+      <div className="relative min-h-[240px] sm:min-h-[290px] md:min-h-[320px] lg:min-h-[360px] flex flex-col justify-between gap-6 p-5 sm:p-7 md:p-8 lg:p-10">
+        {/* Background Layer: Uploaded Public Image or Subtle Theme Surface Accent */}
         {imageUrl ? (
           <>
             <img
@@ -124,7 +124,7 @@ export function HeroSlider({ slides, ageGroups }: HeroSliderProps) {
         )}
 
         {/* Foreground Slide Content */}
-        <div className="relative z-10 max-w-2xl space-y-3 sm:space-y-4">
+        <div className="relative z-10 w-full max-w-xl md:max-w-2xl space-y-3 md:space-y-4">
           {targetAgeGroup && (
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[var(--radius-control)] bg-[var(--color-surface)]/90 border border-[var(--color-border)] text-xs font-semibold text-[var(--color-primary)]">
               <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -132,31 +132,31 @@ export function HeroSlider({ slides, ageGroups }: HeroSliderProps) {
             </div>
           )}
 
-          <h1 className="text-xl sm:text-3xl lg:text-4xl font-bold text-[var(--color-text)] leading-tight tracking-tight text-balance">
+          <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-[2.15rem] xl:text-4xl font-bold text-[var(--color-text)] leading-snug tracking-tight text-balance">
             {activeSlide.title}
           </h1>
 
           {activeSlide.subtitle && (
-            <p className="text-sm sm:text-base text-[var(--color-muted)] leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base md:text-[15px] lg:text-base text-[var(--color-muted)] leading-relaxed max-w-lg md:max-w-xl">
               {activeSlide.subtitle}
             </p>
           )}
         </div>
 
         {/* Bottom Bar: CTA Link & Slider Navigation */}
-        <div className="relative z-10 mt-6 pt-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="relative z-10 pt-4 border-t border-[var(--color-border)]/40 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <a
             href={activeSlide.linkUrl}
             target={isInternalLink ? undefined : '_blank'}
             rel={isInternalLink ? undefined : 'noopener noreferrer'}
-            className="inline-flex items-center gap-2 min-h-[42px] px-4 sm:px-5 py-2 rounded-[var(--radius-control)] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-sm font-semibold hover:opacity-90 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+            className="inline-flex items-center gap-2 min-h-[42px] px-4 sm:px-5 py-2 rounded-[var(--radius-control)] bg-[var(--color-primary)] text-[var(--color-on-primary)] text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
           >
             <span>{t('home.slider.ctaLabel')}</span>
             <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
           </a>
 
           {slides.length > 1 && (
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 shrink-0">
               <div className="flex items-center gap-1.5" role="tablist" aria-label={t('home.slider.ariaLabel')}>
                 {slides.map((slide, idx) => {
                   const isCurrent = idx === safeIndex;

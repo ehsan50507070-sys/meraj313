@@ -785,21 +785,30 @@ export class ApiContentCatalogAdapter extends ContentCatalogService {
       ageGroupKeyParam = query.activeAgeGroup.key;
     }
 
-    const response = await this.apiClient.get<unknown>('/contents', {
-      page,
-      pageSize,
-      q: query.query?.trim() || undefined,
-      format: query.formats && query.formats.length > 0 ? query.formats[0] : undefined,
-      ageGroup: ageGroupKeyParam,
-      topicId: query.topicIds && query.topicIds.length > 0 ? query.topicIds[0] : undefined,
-      tagId: query.tagIds && query.tagIds.length > 0 ? query.tagIds[0] : undefined,
-      personId: query.personIds && query.personIds.length > 0 ? query.personIds[0] : undefined,
-      impactLevelId:
-        query.impactLevelIds && query.impactLevelIds.length > 0
-          ? query.impactLevelIds[0]
-          : undefined,
-      sort: query.sort || undefined,
-    });
+    let response: unknown;
+    try {
+      response = await this.apiClient.get<unknown>(
+        '/contents',
+        {
+          page,
+          pageSize,
+          q: query.query?.trim() || undefined,
+          format: query.formats && query.formats.length > 0 ? query.formats[0] : undefined,
+          ageGroup: ageGroupKeyParam,
+          topicId: query.topicIds && query.topicIds.length > 0 ? query.topicIds[0] : undefined,
+          tagId: query.tagIds && query.tagIds.length > 0 ? query.tagIds[0] : undefined,
+          personId: query.personIds && query.personIds.length > 0 ? query.personIds[0] : undefined,
+          impactLevelId:
+            query.impactLevelIds && query.impactLevelIds.length > 0
+              ? query.impactLevelIds[0]
+              : undefined,
+          sort: query.sort || undefined,
+        },
+        { silentToast: true },
+      );
+    } catch {
+      return super.queryCatalogAsync(query);
+    }
 
     const rec = asRecord(response);
     const rawItems = Array.isArray(rec.items)

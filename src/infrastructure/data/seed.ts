@@ -172,13 +172,14 @@ export const INITIAL_FEATURE_FLAGS: readonly FeatureFlag[] = FEATURE_FLAG_KEYS.m
 }));
 
 export const INITIAL_SITE_SETTINGS: readonly SiteSetting[] = [
-  { key: 'Site.Title', value: 'معراج اندیشه' },
-  { key: 'Site.Subtitle', value: 'بانک محتوای مستند و تبیینی' },
+  { key: 'Site.Title', value: 'رسام' },
+  { key: 'Site.Subtitle', value: 'بانک محتوای استودیو رسام | Rassam313' },
+  { key: 'Welcome.BackgroundUrl', value: '' },
   { key: 'Personalization.DefaultEnabled', value: '1' },
   { key: 'Personalization.MinViews', value: '3' },
   { key: 'Comments.MaxLength', value: '1000' },
   { key: 'Upload.MaxVideoMb', value: '500' },
-  { key: 'Upload.MaxOtherMb', value: '100' },
+  { key: 'Upload.MaxOtherMb', value: '500' },
   { key: 'Home.ItemsPerShelf', value: '12' },
 ];
 

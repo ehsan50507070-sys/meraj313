@@ -9,6 +9,7 @@ import {
   type ContentFormat,
   type ContentItem,
   type ContentPerson,
+  type ContentSource,
   type ContentTag,
   type ContentTopic,
 } from '../domain/content';
@@ -47,6 +48,7 @@ export interface CatalogDataset {
   contentTags: readonly ContentTag[];
   contentPersons: readonly ContentPerson[];
   contentAgeGroups: readonly ContentAgeGroup[];
+  contentSources?: readonly ContentSource[];
 }
 
 export interface PublicCatalogQuery {
@@ -73,6 +75,7 @@ export interface CatalogContentCardItem {
   personIds: number[];
   ageGroupIds: number[];
   primaryTopicName: string | null;
+  primarySourceTitle?: string | null;
   priorityGroup: AgePriorityGroup;
 }
 
@@ -292,6 +295,18 @@ export function queryPublicCatalog(
     topicParentById.set(topic.id, topic.parentId);
   }
 
+  const primarySourceByContent = new Map<number, string>();
+  if (dataset.contentSources && dataset.contentSources.length > 0) {
+    const sortedSources = [...dataset.contentSources].sort(
+      (a, b) => a.sortOrder - b.sortOrder || a.id - b.id,
+    );
+    for (const src of sortedSources) {
+      if (!primarySourceByContent.has(src.contentId) && src.title.trim()) {
+        primarySourceByContent.set(src.contentId, src.title.trim());
+      }
+    }
+  }
+
   const expandedTopicIds = expandTopicIdsWithDescendants(query.topicIds, dataset.topics);
   const topicFilterSet = new Set<number>(expandedTopicIds);
   const tagFilterSet = new Set<number>(query.tagIds ?? []);
@@ -318,6 +333,7 @@ export function queryPublicCatalog(
     personIds: number[];
     ageGroupIds: number[];
     primaryTopicName: string | null;
+    primarySourceTitle: string | null;
   }
 
   const matchedCandidates: PreparedCandidate[] = [];
@@ -427,6 +443,7 @@ export function queryPublicCatalog(
       personIds,
       ageGroupIds,
       primaryTopicName,
+      primarySourceTitle: primarySourceByContent.get(item.id) ?? null,
     });
   }
 
@@ -454,6 +471,7 @@ export function queryPublicCatalog(
       personIds: entry.item.personIds,
       ageGroupIds: entry.item.ageGroupIds,
       primaryTopicName: entry.item.primaryTopicName,
+      primarySourceTitle: entry.item.primarySourceTitle,
       priorityGroup: entry.priorityGroup,
     }));
   } else {
@@ -465,6 +483,7 @@ export function queryPublicCatalog(
         personIds: c.personIds,
         ageGroupIds: c.ageGroupIds,
         primaryTopicName: c.primaryTopicName,
+        primarySourceTitle: c.primarySourceTitle,
         priorityGroup: computePriorityGroup(c.ageGroupIds, query.activeAgeGroup),
       }))
       .sort((a, b) => {
@@ -572,6 +591,7 @@ export class ContentCatalogService {
       contentTags,
       contentPersons,
       contentAgeGroups,
+      contentSources,
     ] = await Promise.all([
       this.contentRepository.getAllContentItems(),
       this.taxonomyRepository.getAllTopics(),
@@ -583,6 +603,7 @@ export class ContentCatalogService {
       this.contentRepository.getAllContentTags(),
       this.contentRepository.getAllContentPersons(),
       this.contentRepository.getAllContentAgeGroups(),
+      this.contentRepository.getAllSources(),
     ]);
 
     const sortedTopics = [...topics].sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
@@ -607,6 +628,7 @@ export class ContentCatalogService {
         contentTags,
         contentPersons,
         contentAgeGroups,
+        contentSources,
       },
       taxonomy: {
         topics: sortedTopics,

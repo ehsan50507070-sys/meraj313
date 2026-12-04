@@ -5,6 +5,8 @@ import {
   ArrowUp,
   Bold,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Eye,
   FileUp,
   Heading2,
@@ -69,6 +71,11 @@ import { validateExternalUrl } from '../../../core/services/externalLinkService'
 import { MEDIA_UPLOAD_ACCEPT_ATTR } from '../../../core/services/fileValidationService';
 import { isSafeAnchorHref } from '../../../core/services/htmlSanitizer';
 import { normalizeSupportedLanguage } from '../../../core/services/localizationService';
+import {
+  matchBestCategoryTopic,
+  normalizePersianComparable,
+  parseGeminiSmartPaste,
+} from '../../../core/services/geminiSmartPasteParser';
 import { generateSlug } from '../../../core/services/slugService';
 import type { SmartImportSuggestions } from '../../../core/services/smartImportParser';
 import type { TopicTreeNode } from '../../../core/services/taxonomyService';
@@ -295,6 +302,15 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
   const [remainingSuggestions, setRemainingSuggestions] = useState<SmartImportSuggestions | null>(
     null,
   );
+  // Collapsible Gemini Smart AI Paste state
+  const [aiPasteOpen, setAiPasteOpen] = useState(false);
+  const [aiPasteInput, setAiPasteInput] = useState('');
+  const [aiPasteStatus, setAiPasteStatus] = useState<{
+    kind: 'success' | 'error';
+    message: string;
+    note?: string | null;
+  } | null>(null);
+  const [isParsingAiPaste, setIsParsingAiPaste] = useState(false);
   const justCreatedIdRef = useRef<number | null>(null);
 
   const loadThumbnailPreview = useCallback(async (key: string | null) => {
@@ -629,6 +645,141 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
     setTitle(val);
     if (!slugManuallyEdited) {
       setSlug(generateSlug(val));
+    }
+  };
+
+  const quickSourceValue = sources[0]?.title ?? '';
+
+  const handleQuickSourceChange = (val: string) => {
+    setSources((prev) => {
+      if (prev.length === 0) {
+        if (!val.trim()) return prev;
+        return [{ title: val, url: '', note: '', sortOrder: 1 }];
+      }
+      const first = prev[0];
+      if (!val.trim() && prev.length === 1 && !first.url?.trim() && !first.note?.trim()) {
+        return [];
+      }
+      return [{ ...first, title: val }, ...prev.slice(1)];
+    });
+  };
+
+  const handleParseGeminiPaste = async () => {
+    if (!aiPasteInput.trim()) {
+      setAiPasteStatus({
+        kind: 'error',
+        message: t('admin.content.aiPaste.emptyError'),
+      });
+      return;
+    }
+
+    setIsParsingAiPaste(true);
+    try {
+      const parsed = parseGeminiSmartPaste(aiPasteInput);
+      if (!parsed.ok) {
+        setAiPasteStatus({
+          kind: 'error',
+          message: t('admin.content.aiPaste.parseError'),
+        });
+        return;
+      }
+
+      if (parsed.title) {
+        setTitle(parsed.title);
+        if (!slugManuallyEdited || !slug.trim()) {
+          setSlug(generateSlug(parsed.title));
+        }
+      }
+
+      if (parsed.description) {
+        const summarySlice =
+          parsed.description.length > CONTENT_SUMMARY_MAX_LENGTH
+            ? `${parsed.description.slice(0, CONTENT_SUMMARY_MAX_LENGTH - 1).trimEnd()}…`
+            : parsed.description;
+        setSummary(summarySlice);
+        if (!body.trim() || parsed.description.length > CONTENT_SUMMARY_MAX_LENGTH) {
+          setBody(parsed.description);
+        }
+      }
+
+      if (parsed.format) {
+        setFormat(parsed.format);
+      }
+
+      let categoryNote: string | null = null;
+      if (parsed.category) {
+        const allTopics = flattenedTopics.map((entry) => entry.topic);
+        const match = matchBestCategoryTopic(parsed.category, allTopics);
+        if (match) {
+          setTopicIds((prev) => {
+            const without = prev.filter((id) => id !== match.topic.id);
+            return [match.topic.id, ...without];
+          });
+          categoryNote = t('admin.content.aiPaste.categoryNote', {
+            category: parsed.category,
+            matched: match.topic.name,
+          });
+        } else {
+          categoryNote = t('admin.content.aiPaste.categoryUnmatched', {
+            category: parsed.category,
+          });
+        }
+      }
+
+      if (parsed.tags.length > 0) {
+        const currentTagsList = [...tags];
+        const matchedTagIds = new Set<number>(tagIds);
+
+        for (const rawTagName of parsed.tags) {
+          const targetNorm = normalizePersianComparable(rawTagName);
+          if (!targetNorm) continue;
+          const existing = currentTagsList.find(
+            (item) =>
+              normalizePersianComparable(item.name) === targetNorm ||
+              normalizePersianComparable(item.slug) === targetNorm,
+          );
+          if (existing) {
+            matchedTagIds.add(existing.id);
+          } else {
+            try {
+              const createdRes = await appContainer.taxonomyService.createTagAsync(currentUser, {
+                name: rawTagName,
+              });
+              if (createdRes.ok && createdRes.data) {
+                currentTagsList.push(createdRes.data);
+                matchedTagIds.add(createdRes.data.id);
+              }
+            } catch {
+              // Ignore tag creation errors (e.g., non-taxonomy manager) and keep matched tags
+            }
+          }
+        }
+        setTags(currentTagsList);
+        setTagIds(Array.from(matchedTagIds));
+      }
+
+      if (parsed.source) {
+        handleQuickSourceChange(parsed.source);
+      }
+
+      if (parsed.ageGroup) {
+        const matchedAge =
+          activeAgeGroups.find((g) => g.key === parsed.ageGroup) ??
+          (parsed.ageGroup === 'teen'
+            ? activeAgeGroups.find((g) => g.key === 'youth')
+            : undefined);
+        if (matchedAge) {
+          setAgeGroupIds([matchedAge.id]);
+        }
+      }
+
+      setAiPasteStatus({
+        kind: 'success',
+        message: t('admin.content.aiPaste.successMessage'),
+        note: categoryNote,
+      });
+    } finally {
+      setIsParsingAiPaste(false);
     }
   };
 
@@ -1390,6 +1541,109 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
           </div>
         ) : (
           <div className="space-y-6">
+            {/* Collapsible Smart AI Paste (Gemini) Box */}
+            <section className="rounded-[var(--radius-card)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] shadow-[var(--shadow-card)] overflow-hidden">
+              <button
+                type="button"
+                aria-expanded={aiPasteOpen}
+                onClick={() => setAiPasteOpen((prev) => !prev)}
+                className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 text-start hover:bg-[var(--color-surface-alt)] transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Sparkles
+                    className="w-4 h-4 text-[var(--color-primary)] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0">
+                    <h2 className="text-sm sm:text-base font-bold text-[var(--color-text)] truncate">
+                      {t('admin.content.aiPaste.title')}
+                    </h2>
+                    <p className="text-xs text-[var(--color-muted)] line-clamp-1">
+                      {t('admin.content.aiPaste.subtitle')}
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--color-primary)] whitespace-nowrap shrink-0">
+                  <span>
+                    {aiPasteOpen
+                      ? t('admin.content.aiPaste.toggleClose')
+                      : t('admin.content.aiPaste.toggleOpen')}
+                  </span>
+                  {aiPasteOpen ? (
+                    <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                  )}
+                </span>
+              </button>
+
+              {aiPasteOpen && (
+                <div className="px-4 sm:px-5 pb-5 pt-3 border-t border-[var(--color-border)] bg-[var(--color-surface-alt)]/50 space-y-4">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="gemini-smart-paste-textarea"
+                      className="block text-xs sm:text-sm font-semibold text-[var(--color-text)]"
+                    >
+                      {t('admin.content.aiPaste.textareaLabel')}
+                    </label>
+                    <textarea
+                      id="gemini-smart-paste-textarea"
+                      rows={6}
+                      value={aiPasteInput}
+                      onChange={(e) => setAiPasteInput(e.target.value)}
+                      placeholder={t('admin.content.aiPaste.placeholder')}
+                      className="w-full rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3.5 py-2.5 text-xs sm:text-sm text-[var(--color-text)] placeholder:text-[var(--color-muted)]/75 font-mono leading-relaxed focus:outline-none focus:border-[var(--color-primary)]"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={isParsingAiPaste}
+                      onClick={() => void handleParseGeminiPaste()}
+                      startIcon={<Sparkles className="w-4 h-4" />}
+                    >
+                      {t('admin.content.aiPaste.parseButton')}
+                    </Button>
+                    {aiPasteInput.trim().length > 0 && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setAiPasteInput('');
+                          setAiPasteStatus(null);
+                        }}
+                      >
+                        {t('admin.content.aiPaste.clearButton')}
+                      </Button>
+                    )}
+                  </div>
+
+                  {aiPasteStatus && (
+                    <div
+                      role="status"
+                      className={`rounded-[var(--radius-control)] border px-3.5 py-2.5 text-xs sm:text-sm space-y-1 ${
+                        aiPasteStatus.kind === 'success'
+                          ? 'bg-[var(--color-success-bg)] border-[var(--color-success-border)] text-[var(--color-success-text)]'
+                          : 'bg-[var(--color-error-bg)] border-[var(--color-error-border)] text-[var(--color-error-text)]'
+                      }`}
+                    >
+                      <p className="font-semibold flex items-center gap-1.5">
+                        {aiPasteStatus.kind === 'success' && (
+                          <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                        )}
+                        <span>{aiPasteStatus.message}</span>
+                      </p>
+                      {aiPasteStatus.note && (
+                        <p className="text-xs opacity-90">{aiPasteStatus.note}</p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+
             {/* 5 Tabs Navigation */}
             <div
               role="tablist"
@@ -1524,6 +1778,18 @@ export function AdminContentFormPage({ currentRoute, contentId }: AdminContentFo
                       <span>{t('admin.content.field.isFeatured')}</span>
                     </label>
                   </div>
+                </div>
+
+                {/* Dedicated Source Field (synced with Sources tab & Excel backup) */}
+                <div className="pt-1">
+                  <FormField
+                    id="content-quick-source"
+                    label={t('admin.content.field.quickSource')}
+                    value={quickSourceValue}
+                    onChange={handleQuickSourceChange}
+                    placeholder={t('admin.content.field.quickSourcePlaceholder')}
+                    hint={t('admin.content.field.quickSourceHint')}
+                  />
                 </div>
 
                 {format === 'Book' && (

@@ -5,6 +5,7 @@ import { AgeGateModal } from './web/components/AgeGateModal';
 import { ApiToastViewport } from './web/components/ApiToastViewport';
 import { ErrorBoundary } from './web/components/ErrorBoundary';
 import { StartupErrorBoundary } from './web/components/StartupErrorBoundary';
+import { WelcomeGatewayScreen } from './web/components/WelcomeGatewayScreen';
 import { AgeProvider } from './web/context/AgeContext';
 import { LocaleProvider, useLocale } from './web/context/LocaleContext';
 import { BooksPortalPage } from './web/pages/BooksPortalPage';
@@ -125,6 +126,7 @@ function LocalizedAppShell() {
   return (
     <ErrorBoundary key={language}>
       <HashRouter routes={routes} defaultRoute={envConfig.defaultHashRoute} />
+      <WelcomeGatewayScreen />
       <AgeGateModal />
       <ApiToastViewport />
     </ErrorBoundary>

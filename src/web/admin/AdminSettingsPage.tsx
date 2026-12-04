@@ -1,8 +1,9 @@
-import { Download, Globe, RefreshCw, Save, Settings, ToggleRight } from 'lucide-react';
+import { Download, Globe, Image as ImageIcon, RefreshCw, RotateCcw, Save, Settings, ToggleRight } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import type { FeatureFlag, FeatureFlagKey } from '../../core/domain/settings';
 import type { SitemapGenerationResult } from '../../core/services/sitemapService';
 import { KNOWN_SITE_SETTING_KEYS } from '../../core/services/settingsManagementService';
+import defaultStudioBackdrop from '../../assets/images/rassam_studio_backdrop_1796406723220.jpg';
 import { useAuth } from '../auth/AuthContext';
 import { Alert, Button, FormField, Tag } from '../components/ui';
 import { toPersianDigits } from '../resources/formatters';
@@ -287,6 +288,73 @@ export function AdminSettingsPage({ currentRoute }: AdminSettingsPageProps) {
                 const labelKey = `admin.settings.key.${key}.label` as ResourceKey;
                 const value = settingValues[key] ?? '';
                 const error = fieldErrors[key];
+
+                if (key === 'Welcome.BackgroundUrl') {
+                  const previewUrl = value.trim() || defaultStudioBackdrop;
+                  return (
+                    <div
+                      key={key}
+                      className="md:col-span-2 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface-alt)] p-4 space-y-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label
+                          htmlFor={`setting-${key}`}
+                          className="text-xs sm:text-sm font-semibold text-[var(--color-text)] flex items-center gap-1.5"
+                        >
+                          <ImageIcon className="w-4 h-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
+                          <span>{t(labelKey)}</span>
+                        </label>
+                        {value.trim().length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSettingValues((prev) => ({ ...prev, [key]: '' }))
+                            }
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-primary)] hover:underline cursor-pointer"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                            <span>{t('admin.settings.key.Welcome.BackgroundUrl.resetButton')}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                        <div className="sm:col-span-8 space-y-1.5">
+                          <input
+                            id={`setting-${key}`}
+                            type="text"
+                            dir="ltr"
+                            value={value}
+                            onChange={(e) =>
+                              setSettingValues((prev) => ({ ...prev, [key]: e.target.value }))
+                            }
+                            placeholder={t('admin.settings.key.Welcome.BackgroundUrl.placeholder')}
+                            className="w-full min-h-[42px] px-3 py-2 text-xs sm:text-sm text-left font-mono rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] focus:outline-2 focus:outline-[var(--color-primary)]"
+                          />
+                          <p className="text-xs text-[var(--color-muted)] leading-relaxed">
+                            {t('admin.settings.key.Welcome.BackgroundUrl.hint')}
+                          </p>
+                          {error && (
+                            <p className="text-xs font-medium text-[var(--color-danger)]">
+                              {error}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="sm:col-span-4">
+                          <div className="aspect-video w-full rounded-[var(--radius-control)] overflow-hidden border border-[var(--color-border)] bg-[#071122]">
+                            <img
+                              src={previewUrl}
+                              alt={t(labelKey)}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                }
 
                 if (key === 'Personalization.DefaultEnabled') {
                   return (

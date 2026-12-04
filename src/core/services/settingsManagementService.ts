@@ -13,6 +13,7 @@ import { PermissionPolicyService } from './permissionPolicyService';
 export const KNOWN_SITE_SETTING_KEYS = [
   'Site.Title',
   'Site.Subtitle',
+  'Welcome.BackgroundUrl',
   'Personalization.DefaultEnabled',
   'Personalization.MinViews',
   'Comments.MaxLength',
@@ -83,13 +84,24 @@ export class SettingsManagementService {
   public async getPublicSiteTitle(fallbackTitle: string): Promise<string> {
     const setting = await this.repository.getSiteSettingByKey('Site.Title');
     const trimmed = setting?.value?.trim();
-    return trimmed && trimmed.length > 0 ? trimmed : fallbackTitle;
+    if (!trimmed || trimmed === 'معراج اندیشه') {
+      return fallbackTitle;
+    }
+    return trimmed;
   }
 
   public async getPublicSiteSubtitle(fallbackSubtitle: string): Promise<string> {
     const setting = await this.repository.getSiteSettingByKey('Site.Subtitle');
     const trimmed = setting?.value?.trim();
-    return trimmed && trimmed.length > 0 ? trimmed : fallbackSubtitle;
+    if (!trimmed || trimmed === 'بانک محتوای مستند و تبیینی') {
+      return fallbackSubtitle;
+    }
+    return trimmed;
+  }
+
+  public async getPublicWelcomeBackgroundUrl(): Promise<string> {
+    const setting = await this.repository.getSiteSettingByKey('Welcome.BackgroundUrl');
+    return setting?.value?.trim() ?? '';
   }
 
   public async getPublicFeatureFlagState(key: FeatureFlagKey): Promise<boolean> {
@@ -238,6 +250,26 @@ export class SettingsManagementService {
           fieldErrors[key] = 'admin.settings.error.requiredText';
         } else {
           normalizedSettings.push({ key, value: trimmed });
+        }
+        continue;
+      }
+
+      if (key === 'Welcome.BackgroundUrl') {
+        const trimmed = rawValue.trim();
+        if (trimmed.length === 0) {
+          normalizedSettings.push({ key, value: '' });
+        } else {
+          const lower = trimmed.toLowerCase();
+          const isAllowed =
+            lower.startsWith('https://') ||
+            lower.startsWith('http://') ||
+            trimmed.startsWith('/') ||
+            trimmed.startsWith('./');
+          if (!isAllowed || trimmed.length > 1000) {
+            fieldErrors[key] = 'admin.settings.error.invalidUrl';
+          } else {
+            normalizedSettings.push({ key, value: trimmed });
+          }
         }
         continue;
       }

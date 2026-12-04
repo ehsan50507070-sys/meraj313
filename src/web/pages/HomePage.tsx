@@ -96,6 +96,14 @@ export function HomePage({ currentRoute }: HomePageProps) {
         if (active) {
           setThumbnailUrls(nextUrls);
         }
+      } catch {
+        if (active) {
+          setHomeData({
+            slides: [],
+            shelves: [],
+            itemsPerShelf: 12,
+          });
+        }
       } finally {
         if (active) {
           setIsLoading(false);
@@ -135,8 +143,8 @@ export function HomePage({ currentRoute }: HomePageProps) {
         )}
 
         {/* Active Age Context Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-[var(--radius-control)] bg-[var(--color-surface)] border border-[var(--color-border)] text-xs sm:text-sm">
-          <div className="flex items-center gap-2 text-[var(--color-text)] font-medium">
+        <div className="min-h-[44px] flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 rounded-[var(--radius-control)] bg-[var(--color-surface)] border border-[var(--color-border)] text-xs sm:text-sm">
+          <div className="flex items-center gap-2 text-[var(--color-text)] font-medium min-w-0 max-w-2xl leading-relaxed">
             <Sparkles
               className="w-4 h-4 text-[var(--color-primary)] shrink-0"
               aria-hidden="true"
@@ -151,7 +159,7 @@ export function HomePage({ currentRoute }: HomePageProps) {
           <button
             type="button"
             onClick={openAgeSelector}
-            className="text-xs font-semibold text-[var(--color-primary)] hover:underline underline-offset-4 whitespace-nowrap"
+            className="text-xs font-semibold text-[var(--color-primary)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer"
           >
             {t('home.page.changeAgeLink')}
           </button>

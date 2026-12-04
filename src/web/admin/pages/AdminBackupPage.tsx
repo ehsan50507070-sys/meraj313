@@ -40,6 +40,7 @@ import {
 import { t } from '../../resources/i18n';
 import { appContainer } from '../../services/appContainer';
 import { AdminLayout } from '../AdminLayout';
+import { AdminExcelBackupPanel } from '../components/AdminExcelBackupPanel';
 
 export interface AdminBackupPageProps {
   currentRoute: string;
@@ -487,6 +488,9 @@ export function AdminBackupPage({ currentRoute }: AdminBackupPageProps) {
             )}
           </div>
         )}
+
+        {/* Multi-Sheet RTL Excel Backup & Restore Engine (Rassam313) */}
+        <AdminExcelBackupPanel onImportCompleted={loadLogs} />
 
         {/* Top Status Overview Cards */}
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

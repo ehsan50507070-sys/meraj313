@@ -1,11 +1,11 @@
 export const faResources = {
   // Brand & Global
-  'app.name': 'معراج اندیشه',
-  'app.subtitle': 'پلتفرم بانک محتوای فارسی',
+  'app.name': 'رسام',
+  'app.subtitle': 'بانک محتوای استودیو رسام | Rassam313',
   'app.stageLabel': 'مرحله {stage} از {total}',
   'app.stageName':
-    'بازی‌های آموزشی اختصاصی معراج اندیشه (بسته‌های استاندارد .zip، مدیریت در پرتال‌ها و انتشار عمومی)',
-  'app.footerNote': 'پلتفرم معراج اندیشه · بانک محتوای فارسی متناسب با هر رده سنی',
+    'بازی‌های آموزشی اختصاصی رسام (بسته‌های استاندارد .zip، مدیریت در پرتال‌ها و انتشار عمومی)',
+  'app.footerNote': 'بانک محتوای استودیو رسام | Rassam313 · متناسب با هر رده سنی',
 
   // Themes
   'theme.label': 'تم سنی',
@@ -22,7 +22,7 @@ export const faResources = {
 
   // MainLayout Header & Navbar
   'layout.header.searchPlaceholder': 'جستجو در عنوان، موضوع یا کلیدواژه...',
-  'layout.header.searchAriaLabel': 'جستجو در معراج اندیشه',
+  'layout.header.searchAriaLabel': 'جستجو در رسام',
   'layout.header.searchAction': 'جستجو',
   'layout.header.ageGroupLabel': 'رده سنی',
   'layout.header.personalize': 'شخصی‌سازی',
@@ -58,9 +58,9 @@ export const faResources = {
   'layout.nav.closeNotice': 'بستن پیام',
 
   // MainLayout 3-Column Footer
-  'layout.footer.studioTitle': 'استودیو معراج اندیشه',
+  'layout.footer.studioTitle': 'استودیو رسام | Rassam313',
   'layout.footer.studioDesc':
-    'بانک محتوای فارسی با تجربه کاربری متناسب با هر رده سنی؛ طراحی‌شده برای مطالعه امن، سریع و دسترس‌پذیر در موبایل و دسکتاپ.',
+    'بانک محتوای استودیو رسام با تجربه کاربری متناسب با هر رده سنی؛ طراحی‌شده برای مطالعه امن، سریع و دسترس‌پذیر در موبایل و دسکتاپ.',
   'layout.footer.quickAccessTitle': 'دسترسی سریع',
   'layout.footer.linkHome': 'صفحه اصلی',
   'layout.footer.linkContentBank': 'بانک محتوا',
@@ -74,14 +74,14 @@ export const faResources = {
   'layout.footer.linkComponents': 'آزمایشگاه کامپوننت‌ها',
   'layout.footer.supportTitle': 'راهنما و قوانین',
   'layout.footer.noStaticPages': 'در حال حاضر صفحه‌ی راهنمایی ثبت نشده است.',
-  'layout.footer.linkAbout': 'درباره معراج اندیشه',
+  'layout.footer.linkAbout': 'درباره رسام',
   'layout.footer.linkContact': 'ارتباط با ما',
   'layout.footer.linkTerms': 'قوانین استفاده',
   'layout.footer.linkPrivacy': 'حریم خصوصی',
 
   // Home / Entry Page (#/)
-  'home.badge': 'پیش‌نمای مرحله ۲',
-  'home.title': 'پایگاه طراحی و زیرساخت معراج اندیشه',
+  'home.badge': 'استودیو رسام',
+  'home.title': 'بانک محتوای استودیو رسام | Rassam313',
   'home.description':
     'سامانه پایش سلامت مرحله اول و آزمایشگاه تم‌ها و کامپوننت‌های پایه مرحله دوم از این بخش در دسترس است.',
   'home.card.healthTitle': 'پایش سلامت و تست‌های واحد',
@@ -431,9 +431,9 @@ export const faResources = {
   'layout.header.logoutAction': 'خروج',
 
   // Stage 4: Auth Email Templates
-  'auth.email.confirmSubject': 'تایید نشانی ایمیل در معراج اندیشه',
+  'auth.email.confirmSubject': 'تایید نشانی ایمیل در رسام',
   'auth.email.confirmBody': 'برای تایید حساب کاربری خود، روی پیوند زیر کلیک کنید.',
-  'auth.email.resetSubject': 'بازیابی رمز عبور در معراج اندیشه',
+  'auth.email.resetSubject': 'بازیابی رمز عبور در رسام',
   'auth.email.resetBody': 'برای تنظیم رمز عبور جدید، از پیوند زیر استفاده کنید (اعتبار ۱ ساعت).',
 
   // Stage 4: Auth Errors & Shared Labels
@@ -467,7 +467,7 @@ export const faResources = {
 
   // Register Page
   'auth.register.title': 'ایجاد حساب کاربری',
-  'auth.register.subtitle': 'با وارد کردن نام نمایشی، ایمیل و رده سنی در معراج اندیشه ثبت‌نام کنید.',
+  'auth.register.subtitle': 'با وارد کردن نام نمایشی، ایمیل و رده سنی در رسام ثبت‌نام کنید.',
   'auth.register.submit': 'ثبت‌نام با ایمیل',
   'auth.register.submitting': 'در حال ثبت‌نام...',
   'auth.register.successTitle': 'ثبت‌نام با موفقیت انجام شد',
@@ -578,7 +578,7 @@ export const faResources = {
   'auth.error.invalidPhone': 'شماره موبایل واردشده معتبر نیست (قالب صحیح: ۰۹۱۲۳۴۵۶۷۸۹).',
   'auth.error.rateLimited': 'تعداد درخواست‌های شما بیش از حد مجاز است. لطفاً {seconds} ثانیه صبر کنید.',
 
-  'auth.otp.smsTemplate': 'کد تایید ورود به معراج اندیشه: {code} (اعتبار ۲ دقیقه)',
+  'auth.otp.smsTemplate': 'کد تایید ورود به رسام: {code} (اعتبار ۲ دقیقه)',
   'auth.otp.codeLabel': 'کد تایید ۶ رقمی',
   'auth.otp.codePlaceholder': 'کد ۶ رقمی پیامک‌شده',
   'auth.otp.codeHint': 'اعداد فارسی یا لاتین هر دو پذیرفته می‌شوند.',
@@ -620,7 +620,7 @@ export const faResources = {
   // Public 404 Page (never hints at restricted/admin routes)
   'notFound.code': '۴۰۴',
   'notFound.title': 'صفحه مورد نظر یافت نشد',
-  'notFound.description': 'نشانی واردشده در معراج اندیشه وجود ندارد یا ممکن است جابه‌جا شده باشد.',
+  'notFound.description': 'نشانی واردشده در رسام وجود ندارد یا ممکن است جابه‌جا شده باشد.',
   'notFound.backHome': 'بازگشت به صفحه اصلی',
   'notFound.backHealth': 'مشاهده وضعیت سلامت',
 
@@ -1386,7 +1386,7 @@ export const faResources = {
   // Section 1: Prompt Builder
   'admin.smartImport.prompt.sectionTitle': 'بخش ۱: متن آماده (Prompt) برای کپی',
   'admin.smartImport.prompt.sectionDesc':
-    'این متن را کپی کنید و همراه متن خام یا مقاله خود به ابزار هوش مصنوعی مورد نظرتان بدهید تا خروجی دقیقاً با قالب استاندارد معراج اندیشه تولید شود.',
+    'این متن را کپی کنید و همراه متن خام یا مقاله خود به ابزار هوش مصنوعی مورد نظرتان بدهید تا خروجی دقیقاً با قالب استاندارد رسام تولید شود.',
   'admin.smartImport.prompt.copyButton': 'کپی متن Prompt',
   'admin.smartImport.prompt.copiedSuccess': 'متن Prompt در حافظه کپی شد.',
   'admin.smartImport.prompt.copyFailed':
@@ -1560,7 +1560,7 @@ export const faResources = {
   'ageGate.headerSwitchLabel': 'رده سنی: {name}',
   'ageGate.headerUnselectedLabel': 'انتخاب رده سنی',
   'ageGate.headerAriaLabel': 'تغییر رده سنی و فضای بصری سایت',
-  'ageGate.modalFirstVisitTitle': 'به معراج اندیشه خوش آمدید؛ رده سنی خود را انتخاب کنید',
+  'ageGate.modalFirstVisitTitle': 'به رسام خوش آمدید؛ رده سنی خود را انتخاب کنید',
   'ageGate.modalFirstVisitDesc':
     'برای نمایش محتوای متناسب با سن شما و تنظیم تم بصری مناسب، لطفاً یکی از رده‌های سنی زیر را انتخاب کنید.',
   'ageGate.modalSwitchTitle': 'تغییر رده سنی و فضای بصری',
@@ -2950,7 +2950,7 @@ export const faResources = {
   // Stage 22: SEO Meta & Dynamic Title/Noindex
   'meta.titleFormat': '{page} | {site}',
   'meta.defaultDescription':
-    'پلتفرم بانک محتوای فارسی معراج اندیشه — بانک محتوای علمی، فرهنگی و آموزشی متناسب با رده‌ی سنی مخاطبان.',
+    'بانک محتوای استودیو رسام (Rassam313) — بانک محتوای علمی، فرهنگی و آموزشی متناسب با رده‌ی سنی مخاطبان.',
   'meta.title.home': 'صفحه اصلی',
   'meta.title.catalog': 'بانک محتوا',
   'meta.title.contentDetail': 'مشاهده محتوا',
@@ -3282,7 +3282,7 @@ export const faResources = {
   'bookDetail.files.downloadSampleButton': 'دریافت فایل نمونه / کتاب (لینک امضاشده ۵ دقیقه‌ای)',
   'bookDetail.files.noFiles': 'فایل نمونه‌ای برای این کتاب ثبت نشده است.',
   'bookDetail.excerpts.title': 'بریده‌های کلیدی کتاب',
-  'bookDetail.studioNote.title': 'یادداشت تبیینی استودیو معراج اندیشه',
+  'bookDetail.studioNote.title': 'یادداشت تبیینی استودیو رسام',
   'bookDetail.related.title': 'کتاب‌های مرتبط در همین موضوع یا نویسنده',
   'bookDetail.related.subtitle': 'سایر کتاب‌های منتشرشده و مجاز برای رده‌ی سنی فعال',
   'bookDetail.backToPortal': 'بازگشت به پرتال کتاب',
@@ -3712,7 +3712,7 @@ export const faResources = {
 
   // Stage 29: Games Portal (#/games), Sandboxed HTML5 Runner (#/games/:slug) & Admin Games (#/admin/portals)
   'games.portal.badge': 'پرتال بازی‌های آموزشی HTML5',
-  'games.portal.title': 'بازی‌های علمی و آموزشی معراج اندیشه',
+  'games.portal.title': 'بازی‌های علمی و آموزشی رسام',
   'games.portal.subtitle':
     'مجموعه‌ی بازی‌های کوتاه، امن و متناسب با رده‌ی سنی شما؛ برای یادگیری تعاملی و ثبت رکورد در جدول برترین‌ها.',
   'games.portal.loading': 'در حال بارگذاری بازی‌ها...',
@@ -3952,8 +3952,8 @@ export const faResources = {
     'در نبود محتوای انگلیسی، نمای en محتوای فارسی را برمی‌گرداند و پس از انتشار محتوای en فقط همان نمایش داده می‌شود؛ کوکی ma_lang و گزارش کلیدهای ترجمه‌نشده بررسی می‌شوند.',
 
   // Stage 31: Studio Exclusive Educational Games
-  'games.portal.exclusiveBadge': 'تولید اختصاصی معراج اندیشه',
-  'admin.portals.games.exclusive.sectionTitle': 'بازی‌های آموزشی اختصاصی معراج اندیشه',
+  'games.portal.exclusiveBadge': 'تولید اختصاصی استودیو رسام',
+  'admin.portals.games.exclusive.sectionTitle': 'بازی‌های آموزشی اختصاصی رسام',
   'admin.portals.games.exclusive.sectionSubtitle':
     'بسته‌های استاندارد HTML5 تولیدشده در استودیو همراه با سند طراحی آموزشی؛ آماده‌ی نصب یک‌کلیک و انتشار در پرتال #/games یا دانلود بسته‌ی .zip.',
   'admin.portals.games.exclusive.guideHint':
@@ -4034,11 +4034,12 @@ export const faResources = {
   'layout.header.registerButton': 'ثبت‌نام',
   'layout.header.personaSwitcherAria': 'تغییر حالت نمایش و رده سنی',
   'layout.header.personaSwitcherShort': '{age}',
-  'layout.drawer.title': 'منوی معراج اندیشه',
+  'layout.drawer.title': 'منوی رسام',
   'layout.drawer.closeAria': 'بستن منو',
   'layout.drawer.navigationTitle': 'بخش‌های سامانه',
   'layout.drawer.preferencesTitle': 'تنظیمات نمایش و دسترسی',
   'layout.drawer.accountTitle': 'حساب کاربری',
+  'layout.header.welcomeGatewayAction': 'تغییر نقش / صفحه خوش‌آمدگویی',
 
   'upload.selectedFileLabel': 'فایل انتخاب‌شده',
   'upload.uploadingStatus': 'در حال بارگذاری... {percent}٪',
@@ -4051,6 +4052,7 @@ export const faResources = {
   'upload.clearSelectionAction': 'حذف انتخاب',
 
   'catalog.recommendedBadge': 'پیشنهاد ویژه',
+  'catalog.sourceLabel': 'منبع',
   'catalog.quickFilter.ariaLabel': 'فیلتر سریع رده سنی',
   'catalog.quickFilter.all': 'همه',
   'catalog.quickFilter.onlyMyAgeToggle': 'فقط نمایش محتوای متناسب با سن من',
@@ -4062,6 +4064,104 @@ export const faResources = {
   'ageGate.themeDesc.playful': 'رنگ‌های شاداب و کارت‌های نرم با اولویت محتوای کودک',
   'ageGate.themeDesc.modern': 'ظاهر مدرن و پرانرژی با اولویت محتوای نوجوان',
   'ageGate.themeDesc.editorial': 'استودیوی خوانش آرام و رسمی با اولویت محتوای بزرگسال',
+
+  // Welcome & Persona Gateway (Rassam313)
+  'welcomeGateway.brandName': 'رسام',
+  'welcomeGateway.brandSubtitle': 'بانک محتوای استودیو رسام | Rassam313',
+  'welcomeGateway.headline': 'به بانک محتوای استودیو رسام خوش آمدید',
+  'welcomeGateway.tagline':
+    'نقش یا رده سنی خود را انتخاب کنید تا چهره بصری سامانه و اولویت محتواها متناسب با شما تنظیم شود؛ تمام آثار آرشیو همچنان در دسترس خواهند بود.',
+  'welcomeGateway.loginOrAdminButton': 'ورود به حساب کاربری / پنل مدیریت',
+  'welcomeGateway.adminPanelButton': 'ورود به پنل مدیریت',
+  'welcomeGateway.continueBrowseButton': 'ورود مستقیم به بانک محتوا',
+  'welcomeGateway.cardActionLabel': 'ورود با این فضا',
+  'welcomeGateway.cardSelectedBadge': 'حالت فعال فعلی',
+  'welcomeGateway.card.child.title': 'کودک',
+  'welcomeGateway.card.child.desc':
+    'فضایی گرم، رنگارنگ و صمیمی با اولویت داستان‌ها، انیمیشن‌ها و بازی‌های کودکانه',
+  'welcomeGateway.card.teen.title': 'نوجوان',
+  'welcomeGateway.card.teen.desc':
+    'طراحی مدرن، پرانرژی و کنتراست بالا با اولویت مستندها، مهارت‌ها و محتوای نوجوان',
+  'welcomeGateway.card.adult.title': 'بزرگسال',
+  'welcomeGateway.card.adult.desc':
+    'استودیوی خوانش آرام، رسمی و پژوهشی با اولویت مقالات، کتاب‌ها و آثار تبیینی',
+  'welcomeGateway.footerHint':
+    'هر زمان می‌توانید از بالای صفحه رده سنی یا تم نمایشی خود را تغییر دهید.',
+
+  // Admin Settings: Welcome Gateway Background
+  'admin.settings.key.Welcome.BackgroundUrl.label': 'تصویر پس‌زمینه صفحه خوش‌آمدگویی (URL)',
+  'admin.settings.key.Welcome.BackgroundUrl.hint':
+    'آدرس کامل تصویر پس‌زمینه سفارشی (https://...) را وارد کنید. در صورت خالی بودن، پس‌زمینه هنری پیش‌فرض استودیو رسام نمایش داده می‌شود.',
+  'admin.settings.key.Welcome.BackgroundUrl.placeholder':
+    'https://example.com/studio-background.jpg',
+  'admin.settings.key.Welcome.BackgroundUrl.resetButton': 'بازگشت به پس‌زمینه هنری پیش‌فرض',
+  'admin.settings.error.invalidUrl':
+    'نشانی واردشده معتبر نیست؛ باید با https:// یا http:// یا / آغاز شود.',
+
+  // Admin Content Form: Smart AI Paste (Gemini) & Quick Source
+  'admin.content.aiPaste.title': 'درج هوشمند از هوش مصنوعی (کپی از جمینای)',
+  'admin.content.aiPaste.subtitle':
+    'خروجی JSON یا متن کلید-مقدار تولیدشده توسط Gemini را در کادر زیر بچسبانید تا فیلدهای فرم به‌صورت خودکار پر شوند.',
+  'admin.content.aiPaste.toggleOpen': 'باز کردن کادر درج هوشمند',
+  'admin.content.aiPaste.toggleClose': 'بستن کادر درج هوشمند',
+  'admin.content.aiPaste.textareaLabel': 'متن یا کد JSON کپی‌شده از هوش مصنوعی',
+  'admin.content.aiPaste.placeholder':
+    '{\n  "title": "عنوان محتوا",\n  "description": "توضیحات کلیپ یا مقاله...",\n  "category": "تاریخ و تمدن",\n  "tags": ["رسام", "تبیین", "مستند"],\n  "source": "استودیو رسام / نام کتاب یا مرجع",\n  "ageGroup": "teen"\n}',
+  'admin.content.aiPaste.parseButton': 'پردازش و پر کردن خودکار فرم',
+  'admin.content.aiPaste.clearButton': 'پاک کردن کادر',
+  'admin.content.aiPaste.successMessage':
+    'فیلدها با موفقیت پر شدند؛ لطفاً بازبینی و فایل را انتخاب کنید',
+  'admin.content.aiPaste.emptyError':
+    'لطفاً ابتدا متن JSON یا کلید-مقدار را در کادر بالا وارد کنید.',
+  'admin.content.aiPaste.parseError':
+    'ساختار متن قابل تشخیص نبود. لطفاً یک بلوک JSON معتبر یا خطوطی مانند «عنوان: ...» و «توضیحات: ...» وارد کنید.',
+  'admin.content.aiPaste.categoryNote':
+    'دسته «{category}» به‌صورت خودکار با «{matched}» تطبیق داده شد.',
+  'admin.content.aiPaste.categoryUnmatched':
+    'دسته‌بندی «{category}» در فهرست فعلی یافت نشد؛ لطفاً نزدیک‌ترین موضوع را دستی انتخاب کنید.',
+  'admin.content.field.quickSource': 'منبع / مرجع',
+  'admin.content.field.quickSourcePlaceholder':
+    'مثال: استودیو رسام، فصلنامه پژوهش‌های فرهنگی یا نام کتاب و نویسنده',
+  'admin.content.field.quickSourceHint':
+    'به‌صورت خودکار در فهرست منابع محتوا و کارت نمایش ثبت می‌شود و با بکاپ اکسل هماهنگ است.',
+
+  // SuperAdmin Multi-Sheet RTL Excel Backup & Restore (rassam313-backup)
+  'admin.backup.excel.sectionTitle': 'بکاپ و بازیابی پیشرفته اکسل (Rassam313 Excel Engine)',
+  'admin.backup.excel.sectionSubtitle':
+    'خروجی چندشیته راست‌به‌چپ (.xlsx) شامل شیت‌های Contents، Categories و System_Schema_Info با امکان بازیابی هوشمند بدون حذف لینک فایل‌ها.',
+  'admin.backup.excel.exportButton': 'دانلود بکاپ کامل اکسل',
+  'admin.backup.excel.exportingButton': 'در حال ساخت فایل اکسل...',
+  'admin.backup.excel.templateButton': 'دانلود فایل نمونه اکسل',
+  'admin.backup.excel.importTitle': 'ورود و بازیابی از فایل اکسل',
+  'admin.backup.excel.importDesc':
+    'فایل .xlsx یا .xls را انتخاب کنید تا پیش‌نمایش اعتبارسنجی نمایش داده شود. ابتدا دسته‌بندی‌ها و سپس محتواها (با حفظ لینک فایل‌های موجود) بازیابی می‌شوند.',
+  'admin.backup.excel.selectFileButton': 'انتخاب فایل اکسل (.xlsx / .xls)',
+  'admin.backup.excel.previewTitle': 'پیش‌نمایش اعتبارسنجی فایل اکسل',
+  'admin.backup.excel.categoriesCount': 'دسته‌بندی‌ها: {count} ردیف',
+  'admin.backup.excel.contentsCount': 'محتواها: {count} ردیف',
+  'admin.backup.excel.newCount': '{count} مورد جدید',
+  'admin.backup.excel.updateCount': '{count} به‌روزرسانی',
+  'admin.backup.excel.warningsCount': '{count} هشدار',
+  'admin.backup.excel.confirmImportButton': 'تأیید و اجرای بازیابی در سامانه',
+  'admin.backup.excel.importingStatus': 'در حال بازیابی... {percent}٪ ({done} از {total})',
+  'admin.backup.excel.cancelPreviewButton': 'انصراف',
+  'admin.backup.excel.exportSuccess':
+    'بکاپ کامل اکسل ({fileName}) با {contents} محتوا و {categories} دسته‌بندی دانلود شد.',
+  'admin.backup.excel.templateSuccess':
+    'فایل نمونه اکسل (rassam313-sample-template.xlsx) با ۲ ردیف نمونه فارسی دانلود شد.',
+  'admin.backup.excel.importSuccess':
+    'بازیابی اکسل با موفقیت انجام شد: {categories} دسته‌بندی و {contents} محتوا ({updated} به‌روزرسانی، {created} جدید) پردازش شدند.',
+  'admin.backup.excel.parseError':
+    'خواندن فایل اکسل ناموفق بود. مطمئن شوید فایل از نوع معتبر .xlsx یا .xls و دارای شیت Contents یا Categories است.',
+  'admin.backup.excel.col.action': 'عملیات',
+  'admin.backup.excel.col.title': 'عنوان / نام',
+  'admin.backup.excel.col.category': 'دسته‌بندی',
+  'admin.backup.excel.col.ageGroup': 'رده سنی',
+  'admin.backup.excel.col.source': 'منبع',
+  'admin.backup.excel.col.status': 'وضعیت',
+  'admin.backup.excel.actionCreate': 'جدید',
+  'admin.backup.excel.actionUpdate': 'به‌روزرسانی',
+  'admin.backup.excel.statusValid': 'معتبر',
 } as const;
 
 export type ResourceKey = keyof typeof faResources;

@@ -72,8 +72,8 @@ export function NewsTickerBar({ currentRoute }: NewsTickerBarProps) {
       aria-label={t('newsTicker.ariaLabel')}
       className="w-full bg-[var(--color-accent)] text-[var(--color-on-accent)] border-b border-[var(--color-border)]"
     >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 sm:gap-3">
-        <div className="flex items-start sm:items-center gap-2 sm:gap-3 min-w-0 flex-1">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-[40px] py-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <div className="flex items-start sm:items-center gap-2 sm:gap-3 min-w-0 flex-1 max-w-3xl">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-[var(--radius-control)] border border-current/25 bg-black/10 shrink-0 whitespace-nowrap">
             <Megaphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{t('newsTicker.badge')}</span>

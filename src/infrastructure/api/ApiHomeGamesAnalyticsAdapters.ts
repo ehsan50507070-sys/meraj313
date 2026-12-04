@@ -125,15 +125,35 @@ export class ApiHomePageServiceAdapter extends HomePageService {
 
   public override async getHomePageDataAsync(
     activeAgeGroup: AgeGroup | null,
-    _options?: HomePageOptions,
+    options?: HomePageOptions,
   ): Promise<HomePageData> {
-    const [response, allAgeGroups, allTopics] = await Promise.all([
-      this.apiClient.get<unknown>('/home', {
-        ageGroup: activeAgeGroup?.key || undefined,
-      }),
-      this.taxonomyRepoRef.getAllAgeGroups().catch(() => []),
-      this.taxonomyRepoRef.getAllTopics().catch(() => []),
-    ]);
+    let response: unknown;
+    let allAgeGroups: AgeGroup[] = [];
+    let allTopics: Topic[] = [];
+
+    try {
+      [response, allAgeGroups, allTopics] = await Promise.all([
+        this.apiClient.get<unknown>(
+          '/home',
+          {
+            ageGroup: activeAgeGroup?.key || undefined,
+          },
+          { silentToast: true },
+        ),
+        this.taxonomyRepoRef.getAllAgeGroups().catch(() => []),
+        this.taxonomyRepoRef.getAllTopics().catch(() => []),
+      ]);
+    } catch {
+      try {
+        return await super.getHomePageDataAsync(activeAgeGroup, options);
+      } catch {
+        return {
+          slides: [],
+          shelves: [],
+          itemsPerShelf: DEFAULT_HOME_ITEMS_PER_SHELF,
+        };
+      }
+    }
 
     const rec = asRecord(response);
     const topicNameById = new Map(allTopics.map((t) => [t.id, t.name]));

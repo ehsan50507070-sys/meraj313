@@ -172,6 +172,10 @@ export function CatalogExplorerView({ mode, currentRoute }: CatalogExplorerViewP
         if (active) {
           setThumbnailUrls(nextUrls);
         }
+      } catch {
+        if (active) {
+          setResult(EMPTY_RESULT);
+        }
       } finally {
         if (active) {
           setIsLoading(false);
@@ -717,6 +721,7 @@ export function CatalogExplorerView({ mode, currentRoute }: CatalogExplorerViewP
                         durationMinutes={entry.item.readWatchMinutes ?? 0}
                         topicLabel={entry.primaryTopicName ?? t('catalog.generalTopic')}
                         summary={entry.item.summary}
+                        sourceLabel={entry.primarySourceTitle}
                         thumbnailUrl={thumbnailUrls[entry.item.id]}
                         thumbnailAlt={entry.item.title}
                         recommendedBadge={

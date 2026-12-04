@@ -5,13 +5,25 @@ import type { AppUser } from '../core/domain/auth';
 import { CommentStatus } from '../core/domain/comments';
 import { ContentStatus } from '../core/domain/content';
 import { ContentRequestStatus } from '../core/domain/requests';
-import type { AgeGroup } from '../core/domain/taxonomy';
+import * as XLSX from 'xlsx';
+import type { AgeGroup, Topic } from '../core/domain/taxonomy';
 import { applyAgeGroupRulesWithMeta } from '../core/services/ageRuleService';
+import {
+  buildBackupFileName,
+  buildFullBackupWorkbook,
+  buildSampleTemplateWorkbook,
+  EXCEL_SHEET_NAMES,
+  parseExcelBackupBuffer,
+} from '../core/services/excelBackupEngine';
 import { FileUploadService } from '../core/services/fileUploadService';
 import {
   MAX_UPLOAD_BYTES,
   validateUploadedFile,
 } from '../core/services/fileValidationService';
+import {
+  matchBestCategoryTopic,
+  parseGeminiSmartPaste,
+} from '../core/services/geminiSmartPasteParser';
 import { SearchNormalizer } from '../core/services/searchNormalizer';
 import { validateCspPolicy } from '../core/services/securityAuditService';
 import {
@@ -1810,6 +1822,95 @@ export const stage32Tests: UnitTestCase[] = [
         rankedStrict.map((x) => x.item.code).join(','),
         'child-item,universal-item',
         'با فعال‌سازی فیلتر اختصاصی سن، فقط محتوای هم‌سن و عمومی نمایش داده شود.',
+      );
+
+      // 1. Gemini Smart Paste (JSON fenced + Persian key-value + fuzzy category matching)
+      const jsonPaste = parseGeminiSmartPaste(
+        '```json\n{"title": "مستند رسام", "description": "توضیح کامل کلیپ", "category": "سواد رسانه‌ای", "tags": ["رسام", "تبیین"], "source": "استودیو رسام", "ageGroup": "نوجوان"}\n```',
+      );
+      assertEqual(jsonPaste.ok, true, 'پردازش خروجی JSON جمینای باید موفق باشد.');
+      assertEqual(jsonPaste.title, 'مستند رسام', 'عنوان باید از JSON استخراج شود.');
+      assertEqual(jsonPaste.source, 'استودیو رسام', 'منبع باید از JSON استخراج شود.');
+      assertEqual(jsonPaste.ageGroup, 'teen', 'رده سنی نوجوان باید به teen نگاشت شود.');
+      assertEqual(jsonPaste.tags.length, 2, 'دو برچسب باید استخراج شوند.');
+
+      const kvPaste = parseGeminiSmartPaste(
+        'عنوان: قصه گنجشک\nتوضیحات: داستانی برای کودکان\nموضوع: قصه کودک\nبرچسب‌ها: قصه، کودک\nمنبع: واحد کودک رسام\nرده سنی: کودک',
+      );
+      assertEqual(kvPaste.ok, true, 'پردازش متن کلید-مقدار فارسی باید موفق باشد.');
+      assertEqual(kvPaste.ageGroup, 'child', 'رده سنی کودک باید به child نگاشت شود.');
+
+      const mockTopics: Topic[] = [
+        { id: 10, parentId: null, name: 'سواد رسانه‌ای و تحلیل', slug: 'media-literacy', icon: null, sortOrder: 1, isActive: true },
+      ];
+      const catMatch = matchBestCategoryTopic('سواد رسانه‌ای', mockTopics);
+      assertEqual(catMatch?.topic.id, 10, 'تطبیق هوشمند موضوع باید نزدیک‌ترین دسته را انتخاب کند.');
+
+      // 2. Multi-Sheet RTL Excel Backup & Restore Engine (rassam313-backup)
+      const backupFileName = buildBackupFileName(new Date('2026-12-04T12:00:00Z'));
+      assertEqual(
+        backupFileName,
+        'rassam313-backup-2026-12-04.xlsx',
+        'نام فایل بکاپ اکسل باید با الگوی rassam313-backup-YYYY-MM-DD.xlsx تولید شود.',
+      );
+
+      const sampleWb = buildSampleTemplateWorkbook();
+      assertEqual(
+        sampleWb.SheetNames.join(','),
+        `${EXCEL_SHEET_NAMES.CONTENTS},${EXCEL_SHEET_NAMES.CATEGORIES},${EXCEL_SHEET_NAMES.SCHEMA}`,
+        'فایل اکسل باید دقیقاً ۳ شیت Contents، Categories و System_Schema_Info داشته باشد.',
+      );
+      assertEqual(
+        sampleWb.Workbook?.Views?.[0]?.RTL,
+        true,
+        'جهت ورک‌بوک اکسل باید راست‌به‌چپ (RTL) باشد.',
+      );
+
+      const exportedBuffer = XLSX.write(
+        buildFullBackupWorkbook(
+          [{ id: 10, name: 'سواد رسانه‌ای و تحلیل', slug: 'media-literacy', description: 'توضیح', order: 1 }],
+          [
+            {
+              id: 101,
+              title: 'کلیپ نمونه رسام',
+              description: 'خلاصه نمونه',
+              category: 'سواد رسانه‌ای و تحلیل',
+              ageGroup: 'teen',
+              mediaType: 'Video',
+              source: 'استودیو رسام',
+              tags: 'رسام، سواد رسانه‌ای',
+              fileUrl: 'https://example.com/demo.mp4',
+              storageKey: 'media/demo.mp4',
+              createdAt: '2026-12-04T00:00:00Z',
+            },
+          ],
+        ),
+        { bookType: 'xlsx', type: 'array' },
+      ) as ArrayBuffer;
+
+      const parsedPreview = parseExcelBackupBuffer(exportedBuffer, mockTopics, []);
+      assertEqual(parsedPreview.ok, true, 'خواندن و اعتبارسنجی فایل بکاپ اکسل باید موفق باشد.');
+      assertEqual(parsedPreview.summary.updateCategories, 1, 'دسته موجود باید به صورت update شناسایی شود.');
+      assertEqual(parsedPreview.summary.newContents, 1, 'محتوای جدید باید به صورت create شناسایی شود.');
+      assertEqual(parsedPreview.contents[0].source, 'استودیو رسام', 'ستون source باید دقیق بازیابی شود.');
+
+      // 3. API 404 fallback resilience on HomePageService
+      const env404 = createTestEnvironment(() => createJsonResponse({ error: 'Not Found' }, 404));
+      const resilientHome = new ApiHomePageServiceAdapter({
+        apiClient: env404.apiClient,
+        contentCache: env404.contentCache,
+        announcementsCache: new ApiHomeAnnouncementsCache(),
+        layoutRepository: env404.layoutRepo,
+        contentRepository: env404.contentRepo,
+        taxonomyRepository: env404.taxonomyRepo,
+        adminRepository: env404.adminRepo,
+        viewEventRepository: env404.viewRepo,
+        clock: env404.clock,
+      });
+      const fallbackData = await resilientHome.getHomePageDataAsync(null);
+      assert(
+        Array.isArray(fallbackData.shelves),
+        'در صورت خطای 404 سرور در /home، سامانه باید بدون کرش به داده‌های محلی بازگردد.',
       );
     },
   },

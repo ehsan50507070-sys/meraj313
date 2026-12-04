@@ -6,15 +6,15 @@ import type { ResourceKey } from './fa';
  */
 export const enResources: Partial<Record<ResourceKey, string>> = {
   // Brand & Global
-  'app.name': 'Meraj Andisheh',
-  'app.subtitle': 'Persian Educational Content Bank',
+  'app.name': 'Rassam',
+  'app.subtitle': 'Rassam Studio Content Bank | Rassam313',
   'app.stageLabel': 'Stage {stage} of {total}',
-  'app.footerNote': 'Meraj Andisheh Platform · Age-Adaptive Educational Content Bank',
+  'app.footerNote': 'Rassam Studio Content Bank | Rassam313 · Age-Adaptive Platform',
 
   // Meta Titles
   'meta.titleFormat': '{page} | {site}',
   'meta.defaultDescription':
-    'Meraj Andisheh — age-adaptive educational content bank with curated articles, films, books, and interactive learning games.',
+    'Rassam313 — age-adaptive educational content bank with curated articles, films, books, and interactive learning games.',
   'meta.title.home': 'Home',
   'meta.title.catalog': 'Content Bank',
   'meta.title.films': 'Films & Documentaries',
@@ -25,7 +25,7 @@ export const enResources: Partial<Record<ResourceKey, string>> = {
 
   // Header & Navigation
   'layout.header.searchPlaceholder': 'Search title, topic, or keyword...',
-  'layout.header.searchAriaLabel': 'Search in Meraj Andisheh',
+  'layout.header.searchAriaLabel': 'Search in Rassam313',
   'layout.header.searchAction': 'Search',
   'layout.header.ageGroupLabel': 'Age Group',
   'layout.header.personalize': 'Personalization',
@@ -60,9 +60,9 @@ export const enResources: Partial<Record<ResourceKey, string>> = {
   'layout.nav.closeNotice': 'Dismiss',
 
   // Footer
-  'layout.footer.studioTitle': 'Meraj Andisheh Studio',
+  'layout.footer.studioTitle': 'Rassam Studio | Rassam313',
   'layout.footer.studioDesc':
-    'An age-adaptive Persian content bank designed for safe, fast, and accessible learning across mobile and desktop.',
+    'Rassam Studio age-adaptive Persian content bank designed for safe, fast, and accessible learning across mobile and desktop.',
   'layout.footer.quickAccessTitle': 'Quick Access',
   'layout.footer.linkHome': 'Home',
   'layout.footer.linkContentBank': 'Content Bank',
@@ -139,8 +139,8 @@ export const enResources: Partial<Record<ResourceKey, string>> = {
 
   // Games Portal
   'games.portal.badge': 'HTML5 Educational Games Portal',
-  'games.portal.exclusiveBadge': 'Meraj Andisheh Studio Exclusive',
-  'games.portal.title': 'Meraj Andisheh Educational Games',
+  'games.portal.exclusiveBadge': 'Rassam Studio Exclusive',
+  'games.portal.title': 'Rassam Educational Games',
   'games.portal.openAction': 'Play Game',
 
   // Health i18n Card
@@ -165,11 +165,12 @@ export const enResources: Partial<Record<ResourceKey, string>> = {
   'layout.header.registerButton': 'Register',
   'layout.header.personaSwitcherAria': 'Switch visual theme and age persona',
   'layout.header.personaSwitcherShort': '{age}',
-  'layout.drawer.title': 'Meraj Andisheh Menu',
+  'layout.drawer.title': 'Rassam Menu',
   'layout.drawer.closeAria': 'Close menu',
   'layout.drawer.navigationTitle': 'Navigation',
   'layout.drawer.preferencesTitle': 'Display & Preferences',
   'layout.drawer.accountTitle': 'Account',
+  'layout.header.welcomeGatewayAction': 'Change Role / Welcome Screen',
 
   'upload.selectedFileLabel': 'Selected File',
   'upload.uploadingStatus': 'Uploading... {percent}%',
@@ -182,6 +183,7 @@ export const enResources: Partial<Record<ResourceKey, string>> = {
   'upload.clearSelectionAction': 'Clear',
 
   'catalog.recommendedBadge': 'Featured for You',
+  'catalog.sourceLabel': 'Source',
   'catalog.quickFilter.ariaLabel': 'Quick Age Filter',
   'catalog.quickFilter.all': 'All',
   'catalog.quickFilter.onlyMyAgeToggle': 'Only show content matching my age',
@@ -193,4 +195,25 @@ export const enResources: Partial<Record<ResourceKey, string>> = {
   'ageGate.themeDesc.playful': 'Vibrant friendly colors & soft cards with Child priority',
   'ageGate.themeDesc.modern': 'Crisp modern high-contrast look with Teen priority',
   'ageGate.themeDesc.editorial': 'Refined editorial reading studio with Adult priority',
+
+  'welcomeGateway.brandName': 'Rassam',
+  'welcomeGateway.brandSubtitle': 'Rassam Studio Content Bank | Rassam313',
+  'welcomeGateway.headline': 'Welcome to Rassam Studio Content Bank',
+  'welcomeGateway.tagline':
+    'Select your persona to personalize the visual theme and prioritize relevant content—while keeping the entire library accessible.',
+  'welcomeGateway.loginOrAdminButton': 'Login / Admin Panel',
+  'welcomeGateway.adminPanelButton': 'Open Admin Panel',
+  'welcomeGateway.continueBrowseButton': 'Browse Content Bank Directly',
+  'welcomeGateway.cardActionLabel': 'Enter with this theme',
+  'welcomeGateway.cardSelectedBadge': 'Active Mode',
+  'welcomeGateway.card.child.title': 'Child',
+  'welcomeGateway.card.child.desc':
+    'Warm, vibrant, and friendly atmosphere prioritizing stories, animations, and kids content',
+  'welcomeGateway.card.teen.title': 'Teen',
+  'welcomeGateway.card.teen.desc':
+    'Modern, energetic high-contrast styling prioritizing documentaries, skills, and youth media',
+  'welcomeGateway.card.adult.title': 'Adult',
+  'welcomeGateway.card.adult.desc':
+    'Calm editorial research studio prioritizing articles, books, and analytical works',
+  'welcomeGateway.footerHint': 'You can switch your persona or reopen this screen anytime from the header.',
 };

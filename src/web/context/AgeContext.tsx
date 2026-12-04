@@ -27,10 +27,13 @@ export interface AgeContextValue {
   isAgeReady: boolean;
   isAgeModalOpen: boolean;
   isFirstVisitGate: boolean;
+  isWelcomeGatewayOpen: boolean;
   lastSwitchNotice: string | null;
   clearLastSwitchNotice: () => void;
   openAgeSelector: () => void;
   closeAgeSelector: () => void;
+  openWelcomeGateway: () => void;
+  closeWelcomeGateway: () => void;
   selectAgeGroup: (ageGroupId: number) => Promise<SelectAgeGroupResult>;
   clearVisitorAgeCookie: () => void;
   refreshAgeGroups: () => Promise<void>;
@@ -54,11 +57,46 @@ function getNormalizedPath(rawHash: string): string {
   return (clean || '/').toLowerCase();
 }
 
+const WELCOME_GATEWAY_SEEN_KEY = 'rassam_welcome_gateway_seen_v1';
+
+function readGatewaySeenFlag(): boolean {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return false;
+    }
+    return window.localStorage.getItem(WELCOME_GATEWAY_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeGatewaySeenFlag(): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(WELCOME_GATEWAY_SEEN_KEY, '1');
+    }
+  } catch {
+    // Ignore storage restriction
+  }
+}
+
+function isGatewayExemptRoute(normalizedPath: string): boolean {
+  return (
+    normalizedPath.startsWith('/account/') ||
+    normalizedPath.startsWith('/admin') ||
+    normalizedPath.startsWith('/setup/') ||
+    normalizedPath === '/health' ||
+    normalizedPath === '/dev/components'
+  );
+}
+
 export function AgeProvider({ children }: { children: ReactNode }) {
   const { currentUser, isAuthReady, refreshAuthState } = useAuth();
   const [activeAgeGroups, setActiveAgeGroups] = useState<AgeGroup[]>([]);
   const [isAgeReady, setIsAgeReady] = useState<boolean>(false);
   const [isManualSelectorOpen, setIsManualSelectorOpen] = useState<boolean>(false);
+  const [isManualGatewayOpen, setIsManualGatewayOpen] = useState<boolean>(false);
+  const [hasSeenGateway, setHasSeenGateway] = useState<boolean>(() => readGatewaySeenFlag());
   const [preferenceVersion, setPreferenceVersion] = useState<number>(0);
   const [lastSwitchNotice, setLastSwitchNotice] = useState<string | null>(null);
   const [currentHashRaw, setCurrentHashRaw] = useState<string>(() => getCurrentHashRaw());
@@ -143,9 +181,16 @@ export function AgeProvider({ children }: { children: ReactNode }) {
     }
   }, [isAgeReady, isAuthReady, effectiveAgeGroup, currentPath]);
 
-  // Non-blocking persona architecture: never trap visitors behind a mandatory first-visit modal
+  // Non-blocking legacy modal; Welcome Gateway handles first-visit persona entry cleanly
   const isFirstVisitGate = false;
   const isAgeModalOpen = isManualSelectorOpen;
+  const isAutoFirstVisitGateway =
+    isAgeReady &&
+    isAuthReady &&
+    !hasSeenGateway &&
+    ageSource === 'none' &&
+    !isGatewayExemptRoute(currentPath);
+  const isWelcomeGatewayOpen = isManualGatewayOpen || isAutoFirstVisitGateway;
 
   const openAgeSelector = useCallback(() => {
     void refreshAgeGroups();
@@ -154,6 +199,17 @@ export function AgeProvider({ children }: { children: ReactNode }) {
 
   const closeAgeSelector = useCallback(() => {
     setIsManualSelectorOpen(false);
+  }, []);
+
+  const openWelcomeGateway = useCallback(() => {
+    void refreshAgeGroups();
+    setIsManualGatewayOpen(true);
+  }, [refreshAgeGroups]);
+
+  const closeWelcomeGateway = useCallback(() => {
+    writeGatewaySeenFlag();
+    setHasSeenGateway(true);
+    setIsManualGatewayOpen(false);
   }, []);
 
   const selectAgeGroup = useCallback(
@@ -182,7 +238,10 @@ export function AgeProvider({ children }: { children: ReactNode }) {
         }
 
         setPreferenceVersion((v) => v + 1);
+        writeGatewaySeenFlag();
+        setHasSeenGateway(true);
         setIsManualSelectorOpen(false);
+        setIsManualGatewayOpen(false);
         setLastSwitchNotice(result.ageGroup.key);
 
         appContainer.logger.info('AGE_GROUP_SELECTED', {
@@ -216,10 +275,13 @@ export function AgeProvider({ children }: { children: ReactNode }) {
         isAgeReady,
         isAgeModalOpen,
         isFirstVisitGate,
+        isWelcomeGatewayOpen,
         lastSwitchNotice,
         clearLastSwitchNotice,
         openAgeSelector,
         closeAgeSelector,
+        openWelcomeGateway,
+        closeWelcomeGateway,
         selectAgeGroup,
         clearVisitorAgeCookie,
         refreshAgeGroups,

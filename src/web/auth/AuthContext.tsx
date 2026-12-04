@@ -16,6 +16,7 @@ export interface AuthContextValue {
   userPermissions: PermissionKey[];
   siteTitle: string;
   siteSubtitle: string;
+  welcomeBackgroundUrl: string;
   isCommentsEnabled: boolean;
   isContentRequestsEnabled: boolean;
   isFilmsEnabled: boolean;
@@ -39,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userPermissions, setUserPermissions] = useState<PermissionKey[]>([]);
   const [siteTitle, setSiteTitle] = useState<string>(() => t('app.name'));
   const [siteSubtitle, setSiteSubtitle] = useState<string>(() => t('app.subtitle'));
+  const [welcomeBackgroundUrl, setWelcomeBackgroundUrl] = useState<string>('');
   const [isCommentsEnabled, setIsCommentsEnabled] = useState<boolean>(false);
   const [isContentRequestsEnabled, setIsContentRequestsEnabled] =
     useState<boolean>(false);
@@ -55,12 +57,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshSiteTitle = useCallback(async () => {
     await appContainer.ensureInitializedAtStartup();
-    const [resolvedTitle, resolvedSubtitle] = await Promise.all([
+    const [resolvedTitle, resolvedSubtitle, resolvedWelcomeBg] = await Promise.all([
       appContainer.settingsManagementService.getPublicSiteTitle(t('app.name')),
       appContainer.settingsManagementService.getPublicSiteSubtitle(t('app.subtitle')),
+      appContainer.settingsManagementService.getPublicWelcomeBackgroundUrl(),
     ]);
     setSiteTitle(resolvedTitle);
     setSiteSubtitle(resolvedSubtitle);
+    setWelcomeBackgroundUrl(resolvedWelcomeBg);
   }, []);
 
   const refreshFeatureFlags = useCallback(async () => {
@@ -103,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       staffExists,
       resolvedTitle,
       resolvedSubtitle,
+      resolvedWelcomeBg,
       commentsEnabled,
       contentRequestsEnabled,
       filmsEnabled,
@@ -116,6 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       appContainer.initialSuperAdminService.hasStaffUser(),
       appContainer.settingsManagementService.getPublicSiteTitle(t('app.name')),
       appContainer.settingsManagementService.getPublicSiteSubtitle(t('app.subtitle')),
+      appContainer.settingsManagementService.getPublicWelcomeBackgroundUrl(),
       appContainer.settingsManagementService.getPublicFeatureFlagState('Comments'),
       appContainer.settingsManagementService.getPublicFeatureFlagState(
         'ContentRequests',
@@ -140,6 +146,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setHasStaffUser(staffExists);
     setSiteTitle(resolvedTitle);
     setSiteSubtitle(resolvedSubtitle);
+    setWelcomeBackgroundUrl(resolvedWelcomeBg);
     setIsCommentsEnabled(commentsEnabled);
     setIsContentRequestsEnabled(contentRequestsEnabled);
     setIsFilmsEnabled(filmsEnabled);
@@ -166,6 +173,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userPermissions,
         siteTitle,
         siteSubtitle,
+        welcomeBackgroundUrl,
         isCommentsEnabled,
         isContentRequestsEnabled,
         isFilmsEnabled,

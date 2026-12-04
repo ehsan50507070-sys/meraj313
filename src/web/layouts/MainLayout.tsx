@@ -65,7 +65,7 @@ export function MainLayout({
     effectiveAgeGroup,
     lastSwitchNotice,
     clearLastSwitchNotice,
-    openAgeSelector,
+    openWelcomeGateway,
   } = useAge();
   const { language, setLanguage } = useLocale();
   const [personalizationState, setPersonalizationState] = useState<{
@@ -275,9 +275,9 @@ export function MainLayout({
       {/* Stage 26: Full-width Urgent News Ticker directly above sticky Header */}
       <NewsTickerBar currentRoute={currentRoute} />
 
-      {/* Sticky Top Header with clean backdrop blur & strict zero overflow on 360px-480px */}
+      {/* Sticky Top Header with clean backdrop blur & strict zero overflow across mobile, tablet, and laptop */}
       <header className="sticky top-0 z-40 w-full max-w-full bg-[var(--color-header-bg)] backdrop-blur-md border-b border-[var(--color-border)]">
-        <div className="w-full max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3 min-w-0">
+        <div className="w-full max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 md:h-auto md:min-h-[68px] md:py-2.5 flex flex-nowrap md:flex-wrap items-center justify-between gap-1.5 sm:gap-3 md:gap-x-4 md:gap-y-2.5 min-w-0">
           {/* Start (RTL Right): Mobile Drawer Trigger + Brand Name */}
           <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
             <button
@@ -303,11 +303,11 @@ export function MainLayout({
           <HeaderSearchBox
             currentRoute={currentRoute}
             inputId="header-search-input"
-            className="hidden md:block flex-1 max-w-md min-w-0"
+            className="hidden md:block flex-1 basis-[210px] min-w-[200px] md:max-w-sm lg:max-w-md"
           />
 
           {/* End (RTL Left): Compact Theme/Age-Persona Pill + Auth/Profile Controls (+ Desktop Utilities) */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex flex-nowrap md:flex-wrap items-center justify-end gap-1 sm:gap-2 md:gap-2 shrink-0 md:shrink min-w-0">
             {/* Desktop Language Switcher (collapsed into mobile drawer on < md) */}
             <div
               role="group"
@@ -344,12 +344,12 @@ export function MainLayout({
               </button>
             </div>
 
-            {/* Compact Theme/Age-Persona Quick-Switcher Pill (Always Visible) */}
+            {/* Compact Theme/Age-Persona Quick-Switcher Pill (Opens Welcome & Persona Gateway) */}
             <button
               type="button"
-              onClick={openAgeSelector}
-              title={t('layout.header.personaSwitcherAria')}
-              aria-label={t('layout.header.personaSwitcherAria')}
+              onClick={openWelcomeGateway}
+              title={t('layout.header.welcomeGatewayAction')}
+              aria-label={t('layout.header.welcomeGatewayAction')}
               className="inline-flex items-center gap-1 min-h-[34px] sm:min-h-[38px] px-2 sm:px-3 py-1 text-xs sm:text-sm font-semibold rounded-full border border-[var(--color-border-strong)] bg-[var(--color-surface-alt)] text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] cursor-pointer"
             >
               <Sparkles
@@ -421,7 +421,7 @@ export function MainLayout({
 
             {/* Always-Visible Compact Auth / Authenticated Profile Controls */}
             {currentUser ? (
-              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              <div className="flex flex-nowrap md:flex-wrap items-center justify-end gap-1 sm:gap-1.5 md:gap-2 shrink-0">
                 {canAccessAdminPanel(currentUser) && (
                   <button
                     type="button"
@@ -444,7 +444,7 @@ export function MainLayout({
                     className="w-3.5 h-3.5 text-[var(--color-primary)] shrink-0"
                     aria-hidden="true"
                   />
-                  <span className="max-w-[66px] sm:max-w-[130px] truncate">
+                  <span className="max-w-[66px] sm:max-w-[110px] lg:max-w-[140px] truncate">
                     {currentUser.displayName}
                   </span>
                 </button>
@@ -455,7 +455,7 @@ export function MainLayout({
                     size="sm"
                     onClick={() => navigateToHash('/account/change-password')}
                     startIcon={<KeyRound className="w-3.5 h-3.5" />}
-                    className="hidden lg:inline-flex px-2.5 whitespace-nowrap shrink-0"
+                    className="hidden xl:inline-flex px-2.5 whitespace-nowrap shrink-0"
                   >
                     <span>{t('layout.header.changePasswordAction')}</span>
                   </Button>
@@ -475,7 +475,7 @@ export function MainLayout({
                 </Button>
               </div>
             ) : (
-              <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              <div className="flex flex-nowrap md:flex-wrap items-center justify-end gap-1 sm:gap-1.5 md:gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => navigateToHash('/account/login')}
@@ -502,13 +502,13 @@ export function MainLayout({
         className="bg-[var(--color-surface)] border-b border-[var(--color-border)]"
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          {/* Desktop / Tablet Nav Row */}
-          <div className="hidden md:flex items-center justify-between gap-4 py-2.5">
-            <div className="flex items-center gap-5 min-w-0">
+          {/* Desktop / Tablet Nav Row (wraps gracefully on 768px-1440px without overlap) */}
+          <div className="hidden md:flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 min-h-[44px] py-2.5">
+            <div className="flex flex-wrap items-center gap-x-4 lg:gap-x-5 gap-y-2 min-w-0 flex-1">
               {/* Live Topics Mega Menu */}
               <TopicMegaMenu />
 
-              <div className="flex items-center gap-5 text-sm">
+              <div className="flex flex-wrap items-center gap-x-4 lg:gap-x-5 gap-y-1.5 text-xs lg:text-sm">
                 <a
                   href="#/"
                   className={`whitespace-nowrap shrink-0 py-1 hover:underline underline-offset-4 transition-colors ${
@@ -609,12 +609,14 @@ export function MainLayout({
               </div>
             </div>
 
-            <span className="text-xs text-[var(--color-muted)] whitespace-nowrap shrink-0 tabular-nums-strict">
-              {t('app.stageLabel', {
-                stage: formatNumber(envConfig.stageNumber),
-                total: formatNumber(envConfig.totalStages),
-              })}
-            </span>
+            <button
+              type="button"
+              onClick={openWelcomeGateway}
+              className="inline-flex items-center gap-1.5 py-1.5 px-2.5 rounded-[var(--radius-control)] text-xs font-semibold text-[var(--color-primary)] hover:bg-[var(--color-surface-alt)] hover:underline underline-offset-4 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{t('layout.header.welcomeGatewayAction')}</span>
+            </button>
           </div>
 
           {/* Mobile Live Search Bar (secondary links live in the RTL slide-over drawer) */}
@@ -841,13 +843,13 @@ export function MainLayout({
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  openAgeSelector();
+                  openWelcomeGateway();
                 }}
                 className="w-full min-h-[44px] px-3 rounded-[var(--radius-control)] border border-[var(--color-border-strong)] bg-[var(--color-surface)] text-[var(--color-text)] flex items-center justify-between gap-2 text-xs font-semibold hover:bg-[var(--color-surface-alt)] transition-colors cursor-pointer"
               >
                 <span className="inline-flex items-center gap-2">
                   <Sparkles className="w-4 h-4 text-[var(--color-primary)] shrink-0" aria-hidden="true" />
-                  <span>{t('layout.header.personaSwitcherAria')}</span>
+                  <span>{t('layout.header.welcomeGatewayAction')}</span>
                 </span>
                 <span className="text-[var(--color-primary)]">
                   {effectiveAgeGroup?.name ?? t('ageGate.headerUnselectedLabel')}

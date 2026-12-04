@@ -149,7 +149,7 @@ export class StoryService {
     const quote = normalizeAndTruncateStoryText(rawQuote, STORY_QUOTE_MAX_LENGTH);
 
     const normalizedTopic = (input.topicName ?? '').trim();
-    const normalizedSiteTitle = (input.siteTitle ?? '').trim() || 'معراج اندیشه';
+    const normalizedSiteTitle = (input.siteTitle ?? '').trim() || 'رسام';
 
     return {
       template: DEFAULT_STORY_TEMPLATE,
